@@ -70,6 +70,7 @@ function newIP() {
 }
 function chk(l) {
   const a = dv(l.a), b = dv(l.b), A = DEV[a.type], B = DEV[b.type];
+  if (l.noport) return [0, L("Cihazda boş port yok.", "The device has no free port.")];
   if (l.cable == "wifi" && hasWf(a) && hasWf(b)) {
     if (a.type != "mesh" && b.type != "mesh") return [0, "İki Wi-Fi vericisi yalnızca mesh düğümü aracılığıyla kablosuz bağlanabilir."];
     if (sig(l) <= 0) return [0, "Mesh düğümleri birbirinin menzili dışında; yaklaştırın."];
@@ -101,10 +102,61 @@ function chk(l) {
 function name(t) {
   return tr(DEV[t].n) + (devs.filter((d) => d.type == t).length + 1);
 }
+function newDev(t, x, y) {
+  return { id: nid++, type: t, x, y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null };
+}
+// ---- ports
+const portCnt = (d) => d.type == "switch" ? [d.sz || 8, 2] : d.type == "olt" ? [0, d.sz || 8] : PORTS[d.type] || [0, 0];
+const pLbl = (p) => p ? (p[0] == "f" ? "SFP" : "Eth") + p.slice(1) : "—";
+function usedP(d, k) {
+  const s = new Set();
+  for (const l of links) {
+    if (l.cable == "wifi") continue;
+    if (l.a == d.id && l.pa && l.pa[0] == k) s.add(+l.pa.slice(1));
+    if (l.b == d.id && l.pb && l.pb[0] == k) s.add(+l.pb.slice(1));
+  }
+  return s;
+}
+function freeP(d, k) {
+  const n = portCnt(d)[k == "e" ? 0 : 1], u = usedP(d, k);
+  for (let i = 1; i <= n; i++) if (!u.has(i)) return k + i;
+  return null;
+}
+function addLink(a, b, cable, cat) {
+  const A = dv(a), B = dv(b), l = { id: nid++, a, b, cable, plugged: true };
+  if (cable != "wifi") {
+    l.cat = cat;
+    const k = cable == "fiber" ? "f" : "e";
+    for (const [X, key] of [[A, "pa"], [B, "pb"]]) {
+      const n = portCnt(X)[k == "e" ? 0 : 1];
+      if (n > 0) {
+        const p = freeP(X, k);
+        if (!p) return { err: L(`${X.name}: boş ${k == "f" ? "fiber (SFP)" : "bakır (Eth)"} port kalmadı (${n}/${n} dolu).`, `${X.name}: no free ${k == "f" ? "fiber (SFP)" : "copper (Eth)"} port left (${n}/${n} used).`) };
+        l[key] = p;
+      }
+    }
+  }
+  links.push(l);
+  return { l };
+}
+function normPorts() {
+  for (const l of links) {
+    if (l.cable == "wifi") continue;
+    const k = l.cable == "fiber" ? "f" : "e";
+    for (const [id, key] of [[l.a, "pa"], [l.b, "pb"]]) {
+      const X = dv(id), n = portCnt(X)[k == "e" ? 0 : 1];
+      if (n > 0 && !l[key]) {
+        const p = freeP(X, k);
+        if (p) l[key] = p;
+        else l.noport = 1;
+      }
+    }
+  }
+}
 function place(p) {
   snap();
   const t = tool.slice(4);
-  devs.push({ id: nid++, type: t, x: p.x, y: p.y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null });
+  devs.push(newDev(t, p.x, p.y));
   log(tr(DEV[t].n) + " eklendi.");
   tool = "sel";
   pal();
@@ -122,6 +174,7 @@ function flood() {
 }
 function hook(p, b) {
   const s = dv(p.p[0]), lq = lk(p.l[p.i]);
+  if (!p.flood && !p.rep && p.i == p.l.length - 1 && p.proto == "HTTP" && /teapot|çaydanlık|caydanlik/i.test(b.name)) log(L("☕ HTTP 418: Ben bir çaydanlığım, kahve demleyemem.", "☕ HTTP 418: I'm a teapot, I cannot brew coffee."), "wr");
   if (!p.flood && lq && Math.random() < lossP(lq)) {
     log(`📉 Paket kaybı: ${dv(p.p[p.i]).name}–${b.name} bağlantısında paket kayboldu (%${Math.round(lossP(lq) * 100)}).`, "er");
     return 1;
@@ -389,8 +442,66 @@ function route(s, t, all) {
   }
   return { p, ls };
 }
+let SID = 0;
+const sess = {};
+const pathRtt = (p, ls) => 2 * (ls.reduce((a, id) => a + lat(lk(id)), 0) + p.reduce((a, id) => a + nodeDelay(dv(id)), 0));
+function launch(r, proto, A, B, mode) {
+  if (mode == "TRACE") {
+    const sid = ++SID;
+    sess[sid] = { k: "tr", n: r.p.length - 1, ok: 0, got: 0, lost: 0, A, B };
+    log(L(`Traceroute: ${A.name} → ${B.name} (en fazla ${r.p.length - 1} atlama)`, `Traceroute: ${A.name} → ${B.name} (max ${r.p.length - 1} hops)`), "in");
+    for (let k = 1; k < r.p.length; k++) {
+      const pp = r.p.slice(0, k + 1), ll = r.ls.slice(0, k);
+      pk.push({ p: pp, l: ll, i: 0, t: 0, w: (k - 1) * 450, proto, rep: 0, rtt: pathRtt(pp, ll), sid, hop: k, quiet: 1 });
+    }
+    return;
+  }
+  if (mode == "PING4") {
+    const sid = ++SID;
+    sess[sid] = { k: "ping", n: 4, ok: 0, got: 0, lost: 0, rt: [], A, B };
+    for (let i = 0; i < 4; i++) pk.push({ p: r.p, l: r.ls, i: 0, t: 0, w: i * 900, proto, rep: 0, rtt: pathRtt(r.p, r.ls) * (0.92 + Math.random() * 0.16), sid, quiet: 1 });
+    return;
+  }
+  pk.push({ p: r.p, l: r.ls, i: 0, t: 0, w: 0, proto, rep: 0, rtt: pathRtt(r.p, r.ls) });
+}
+function sessEnd(s) {
+  if (s.k == "ping") {
+    const rr = s.rt, avg = rr.reduce((a, x) => a + x, 0) / (rr.length || 1);
+    log(`📊 Ping ${s.A.name} → ${s.B.name}: ${L("gönderilen", "sent")} ${s.n}, ${L("alınan", "received")} ${s.ok}, ${L("kayıp", "loss")} %${Math.round(100 * s.lost / s.n)}` + (rr.length ? ` · RTT ${L("min/ort/maks", "min/avg/max")} = ${Math.min(...rr).toFixed(1)}/${avg.toFixed(1)}/${Math.max(...rr).toFixed(1)} ms` : ""), s.lost ? "wr" : "ok");
+  } else log(s.lost ? L(`⚠ Traceroute bitti: ${s.lost} atlama yanıt vermedi.`, `⚠ Traceroute finished: ${s.lost} hop(s) did not answer.`) : L(`✔ Traceroute tamamlandı: ${s.B.name} ${s.n} atlamada ulaşıldı.`, `✔ Traceroute complete: ${s.B.name} reached in ${s.n} hops.`), s.lost ? "wr" : "ok");
+}
+function sessOk(p) {
+  const s = sess[p.sid];
+  if (!s) return;
+  if (s.k == "ping") {
+    s.ok++;
+    s.rt.push(p.rtt);
+    log(`${L("Yanıt", "Reply from")} ${s.B.name} (${s.B.ip || "—"}): ${p.rtt.toFixed(1)} ms (${s.ok + s.lost}/${s.n})`, "ok");
+  } else {
+    const t = dv(p.p[0]);
+    s.got++;
+    log(`${String(p.hop).padStart(2)}  ${t ? t.name : "?"} (${t && t.ip || "—"})  ${p.rtt.toFixed(1)} ms`, "ok");
+  }
+  if (s.ok + s.got + s.lost >= s.n) sessEnd(s);
+}
+function sessLoss(p) {
+  const s = sess[p.sid];
+  if (!s) return;
+  s.lost++;
+  log(s.k == "ping" ? L(`İstek zaman aşımına uğradı (${s.ok + s.lost}/${s.n})`, `Request timed out (${s.ok + s.lost}/${s.n})`) : `${String(p.hop).padStart(2)}  * * *  ${L("zaman aşımı", "timed out")}`, "er");
+  if (s.ok + s.got + s.lost >= s.n) sessEnd(s);
+}
+function sendName(sid, nm) {
+  nm = nm.trim().toLowerCase();
+  const srv = devs.find((d) => d.site == nm);
+  if (!srv) return log(L(`✘ DNS: "${nm}" çözümlenemedi (kayıt yok). Bir sunucuya DNS sunucusu bağlayın.`, `✘ DNS: "${nm}" could not be resolved (no record). Connect a DNS server to a server.`), "er");
+  const ds = devs.filter((d) => d.type == "dns" && links.some((l) => l.plugged && (l.a == d.id && l.b == srv.id || l.b == d.id && l.a == srv.id))), rc = ds.find((d) => route(sid, d.id, 0));
+  if (!rc) return log(L(`✘ DNS sunucusuna ulaşılamıyor; ${nm} çözümlenemedi.`, `✘ Cannot reach the DNS server; ${nm} could not be resolved.`), "er");
+  log(L(`🌐 DNS: ${nm} → ${srv.ip} (${rc.name} üzerinden)`, `🌐 DNS: ${nm} → ${srv.ip} (via ${rc.name})`), "ok");
+  send(sid, srv.id);
+}
 function send(s, t) {
-  const proto = $("proto").value, A = dv(s), B = dv(t);
+  const mode = $("proto").value, proto = mode === "PING4" || mode === "TRACE" ? "ICMP" : mode, A = dv(s), B = dv(t);
   bad = {};
   if (s == t) return log("Kaynak ve hedef aynı.", "er");
   log(`▶ ${proto}: ${A.name} → ${B.name}`, "in");
@@ -406,7 +517,7 @@ function send(s, t) {
     log(`  Yol hızı (darboğaz): ${fmt(mbps(w))} — ${dv(w.a).name}–${dv(w.b).name}`, "wr");
     const ow = r.ls.reduce((a, id) => a + lat(lk(id)), 0) + r.p.reduce((a, id) => a + nodeDelay(dv(id)), 0), lp = 1 - r.ls.reduce((a, id) => a * (1 - lossP(lk(id))), 1), rtt = 2 * ow;
     log(`  Tahmini RTT: ${rtt.toFixed(1)} ms · paket kaybı: %${(100 * (1 - Math.pow(1 - lp, 2))).toFixed(1)}`, "wr");
-    pk.push({ p: r.p, l: r.ls, i: 0, t: 0, w: 0, proto, rep: 0, rtt });
+    launch(r, proto, A, B, mode);
     return;
   }
   const f = route(s, t, 1);
@@ -433,6 +544,7 @@ function step(n) {
   stp();
   const dt = Math.min(50, n - last);
   last = n;
+  const da = dt * S.anim;
   if (running) {
     fl += dt;
     if (fl > 500) {
@@ -463,33 +575,36 @@ function step(n) {
   }
   if (running) for (const p of pk.slice()) {
     if (p.w > 0) {
-      p.w -= dt;
+      p.w -= da;
       continue;
     }
     const l = lk(p.l[p.i]);
     if (!l || !l.plugged || !chk(l)[0] || l.stpBlk) {
       log("Paket yolda düştü: kablo değişti/çıkarıldı.", "er");
+      if (p.sid) sessLoss(p);
       pk.splice(pk.indexOf(p), 1);
       continue;
     }
     const a = dv(p.p[p.i]), b = dv(p.p[p.i + 1]);
-    p.t += dt * spd(l) / Math.hypot(b.x - a.x, b.y - a.y || 1);
+    p.t += da * spd(l) / Math.hypot(b.x - a.x, b.y - a.y || 1);
     if (p.t >= 1) {
       glow[b.id] = n;
       if (hook(p, b)) {
+        if (p.sid) sessLoss(p);
         pk.splice(pk.indexOf(p), 1);
         continue;
       }
       p.i++;
       p.t = 0;
       p.w = 280;
-      if (!p.flood) log(`  ${p.proto}${p.rep ? " (yanıt)" : ""} → ${b.name} ulaştı (${CAB[l.cable].n})`, "ok");
+      if (!p.flood && !p.quiet) log(`  ${p.proto}${p.rep ? " (yanıt)" : ""} → ${b.name} ulaştı (${CAB[l.cable].n})`, "ok");
       if (p.i >= p.l.length) {
         pk.splice(pk.indexOf(p), 1);
         if (p.flood) {
         } else if (!p.rep) {
-          pk.push({ p: p.p.slice().reverse(), l: p.l.slice().reverse(), i: 0, t: 0, w: 300, proto: p.proto, rep: 1, rtt: p.rtt });
-        } else log("✔ Tamamlandı: yanıt kaynağa döndü. RTT = " + (p.rtt || 0).toFixed(1) + " ms", "ok");
+          pk.push({ p: p.p.slice().reverse(), l: p.l.slice().reverse(), i: 0, t: 0, w: 300, proto: p.proto, rep: 1, rtt: p.rtt, sid: p.sid, hop: p.hop, quiet: p.quiet });
+        } else if (p.sid) sessOk(p);
+        else log("✔ Tamamlandı: yanıt kaynağa döndü. RTT = " + (p.rtt || 0).toFixed(1) + " ms", "ok");
       }
     }
   }

@@ -1,6 +1,6 @@
 {
   "name": "lime-network-simulator",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Lime Network Simulator",
   "author": "Nomad",
   "license": "MIT",
@@ -10,17 +10,18 @@
     "dist": "electron-builder --win --publish never"
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.6.0"
   },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
   },
   "build": {
     "appId": "com.lime.networksimulator",
     "productName": "Lime Network Simulator",
     "files": [
       "main.js",
+      "preload.js",
       "index.html",
       "style.css",
       "src/**/*",
@@ -42,7 +43,11 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Lime-Network-Simulator-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Lime-Network-Simulator-${version}-portable.${ext}"
     }
   }
 }

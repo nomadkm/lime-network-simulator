@@ -6,17 +6,27 @@
 <div id="app">
 <div id="top"><b>🍋 Lime</b>
 <button id="run" class="on">⏸ Duraklat</button><button id="ping">📨 Paket Gönder</button>
-<select id="proto" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:6px"><option>ICMP</option><option>ARP</option><option>TCP</option><option>UDP</option><option>HTTP</option><option>DNS</option><option>DHCP</option></select>
-<button id="guide">📚 Rehber / Eğitim</button><button id="clr">🧹 Logu Temizle</button><button id="clrall">🗑 Tümünü Sil</button><button id="tasks">🎯 Görevler</button><button id="undo">↶ Geri Al</button><button id="redo">↷ Yinele</button><button id="save">💾 Kaydet</button><button id="open">📂 Aç</button><select id="lng" style="margin-left:auto;background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:6px"><option value="tr">Türkçe</option><option value="en">English</option></select><input type="file" id="fi" accept=".json" hidden></div>
+<select id="proto"><option>ICMP</option><option value="PING4">Ping ×4</option><option value="TRACE">Traceroute</option><option>ARP</option><option>TCP</option><option>UDP</option><option>HTTP</option><option>DNS</option><option>DHCP</option></select>
+<input id="tname" placeholder="google.com" size="10" title="Alan adı ile ping (isteğe bağlı)">
+<span class="sep"></span>
+<button id="tasks">🎯 Görevler</button><button id="smp">📋 Örnekler</button><button id="guide">📚 Rehber</button>
+<span class="sep"></span>
+<button id="undo" title="Geri al (Ctrl+Z)">↶</button><button id="redo" title="Yinele (Ctrl+Y)">↷</button><button id="save" title="Kaydet (Ctrl+S)">💾</button><button id="open" title="Aç">📂</button><button id="png" title="PNG olarak kaydet">🖼</button>
+<span class="sep"></span>
+<button id="clr" title="Logu temizle">🧹</button><button id="clrall" title="Tümünü sil">🗑</button>
+<button id="cfg" title="Ayarlar" style="margin-left:auto">⚙</button><input type="file" id="fi" accept=".json" hidden></div>
 <div id="pal"></div>
 <div id="cw"><canvas id="cv"></canvas><div class="hint">Sol/sağ tık sürükle: gez · Tekerlek: yakınlaştır</div></div>
 <div id="side"></div>
 <div id="log"></div></div>
 <div id="md"><div><div id="mh"></div><div id="mb"></div></div></div>
+<script src="src/settings.js"></script>
 <script src="src/data.js"></script>
 <script src="src/i18n.js"></script>
 <script src="src/core.js"></script>
 <script src="src/sim.js"></script>
+<script src="src/samples.js"></script>
 <script src="src/actions.js"></script>
 <script src="src/ui.js"></script>
+<script src="src/extras.js"></script>
 <script src="src/app.js"></script></body></html>

@@ -19,3 +19,10 @@ button:hover{border-color:var(--l)}button.on{background:var(--l);color:#111;bord
 #mh{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--b)}#mb{padding:14px;overflow:auto;line-height:1.55}
 #mb h4{margin:12px 0 4px;color:var(--l)}#mb code{background:#10151b;padding:1px 5px;border-radius:4px}
 .hint{position:absolute;left:10px;top:8px;color:var(--m);pointer-events:none}
+
+#top{overflow-x:auto}#top>*{flex-shrink:0}#top input{background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:6px}
+#top{gap:4px;padding:0 8px;scrollbar-width:thin}
+#top button,#top select,#top input{font-size:12px;height:28px;padding:0 9px;border-radius:5px}
+#top button:not(#run):not(#ping):not(#tasks):not(#smp):not(#guide){min-width:30px;padding:0 6px}
+#top .sep{width:1px;height:18px;background:var(--b);margin:0 3px;flex-shrink:0}
+#top b{margin-right:6px}

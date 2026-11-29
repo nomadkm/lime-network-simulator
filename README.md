@@ -1,168 +1,171 @@
 # Lime Network Simulator
 
-Lime Network Simulator, ağ kurulumunu görsel olarak denemek ve öğrenmek için yazılmış açık kaynaklı, Türkçe bir ağ simülatörüdür. Cihazları tuvale yerleştirir, kablolarla bağlar, paket gönderir ve paketin yolda nerede takıldığını debug günlüğünden görürsün. ns-3 ve benzeri simülatörlerden ilham alır, ancak kod yazmadan, tamamen görsel arayüzle çalışır.
+**English** · [Türkçe](README.tr.md)
 
-Uygulama Electron ile paketlenmiş bir masaüstü programıdır. Arayüz tek bir HTML dosyasından (`index.html`) oluşur, ek bir kütüphane kullanmaz.
+Lime Network Simulator is a free, open-source desktop network simulator for learning and experimenting. You place devices on a canvas, connect them with cables, send packets and see where and why traffic fails. It works visually, without writing any code, in the spirit of simulators such as ns-3 or Packet Tracer.
 
-## İndirme
+The app is an Electron desktop program. The interface is a plain HTML/CSS/JavaScript page with no extra libraries, and it is available in English and Turkish.
 
-Uygulamayı kullanmak için Node.js, npm veya başka bir şey kurman gerekmez. Sağdaki **Releases** bölümünden en son sürümdeki `Lime Network Simulator 1.0.0.exe` dosyasını indirip çift tıklaman yeterlidir. Windows 10 ve 11'de çalışır.
+## Download
 
-İki dosya vardır: `Lime-Network-Simulator-Setup-1.2.0.exe` kurulumlu sürümdür ve yeni sürüm çıktığında kendini otomatik günceller (önerilen). `Lime-Network-Simulator-1.2.0-portable.exe` taşınabilir sürümdür, kurulum gerektirmez ama güncellemeleri elle indirmen gerekir. Dosya taşınabilir (kurulumsuz) çalışır.
+You do not need Node.js, npm or anything else to use the app. Open the **Releases** page of this repository and download one of the files from the latest release:
 
-Windows ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir, çünkü uygulama dijital olarak imzalı değildir. **Ek bilgi → Yine de çalıştır** diyerek açabilirsin.
+- `Lime-Network-Simulator-Setup-<version>.exe`: installer. Recommended, because it updates itself when a new release is published.
+- `Lime-Network-Simulator-<version>-portable.exe`: portable version. No installation needed, but updates must be downloaded by hand.
 
-## Ne işe yarar?
+The app is not code-signed, so Windows may show a "Windows protected your PC" warning on first launch. Choose **More info → Run anyway**.
 
-Temel fikir şu: bir bağlantı ya doğrudur ya yanlıştır. Doğru bağlantıda veri akar, yanlış bağlantıda akmaz. Yanlış kablo seçtiğinde, kabloyu çıkarılmış bıraktığında ya da cihazı çok uzağa koyduğunda simülasyon bunu gösterir ve nedenini açıklar. Amaç, ağ cihazlarının nasıl kablolandığını ve neden bazı bağlantıların çalışmadığını deneyerek öğrenmektir.
+## The idea
 
-Proje ilk açılışta boştur. Her şeyi sen kurarsın.
+A connection is either right or wrong. Data flows over a right connection and does not flow over a wrong one. If you pick the wrong cable, leave a cable unplugged, place a device too far away or misconfigure an address, the simulator shows it and the debug log explains the reason. The goal is to learn how network devices are cabled and why some setups do not work.
 
-## Cihazlar
+The project starts empty. You build everything yourself, or load one of the ready-made samples.
 
-Cihazlar uygulamada kategorilere ayrılmıştır:
+## Features
 
-- **Uç cihazlar:** Bilgisayar, dizüstü, akıllı telefon, IoT cihazı
-- **Ağ cihazları:** Switch, hub, router, modem
-- **Kablosuz:** Access point, Mesh Wi-Fi
-- **Sunucular:** Sunucu, DNS sunucusu
-- **Güvenlik:** Firewall, DDoS temizleme sunucusu
-- **Servis sağlayıcı (FTTx):** OLT, ONT
+### Devices
 
-Bilgisayar ve dizüstünde Ethernet hızı (100 Mbps – 10 Gbps), Wi-Fi destekleyen cihazlarda Wi-Fi sürümü ayarlanabilir; gerçek hız her zaman en yavaş bileşene göre belirlenir. İki cihaz arasına yalnızca bir kablo çekilebilir. DNS sunucusu doğrudan bağlandığı sunucuya dünyada popüler bir sitenin adını (google.com gibi) verir. Mesh düğümleri birbirine kablosuz bağlanabilir ve kendi aralarında kanal çakışması yapmaz.
+Devices are grouped by category in the left palette:
 
-IP adresi alabilen cihazlara eklendikleri anda rastgele ve benzersiz bir IP adresi (`192.168.x.y`) atanır. Aynı IP iki cihazda bulunmaz. Switch, hub, modem ve ONT IP almaz.
+- **End devices:** computer, laptop, smartphone, IoT device
+- **Network devices:** switch, hub, router, modem
+- **Wireless:** access point, mesh Wi-Fi node
+- **Servers:** server, DNS server
+- **Security:** firewall, DDoS scrubber
+- **Service provider (FTTx):** OLT, ONT
 
-Bir cihazı seçtiğinde sağ panelde o cihazın ne yaptığı, nasıl kablolanacağı, fiber destekleyip desteklemediği ve maksimum port hızı yazar.
+Selecting a device opens a side panel with what it does, how to cable it, its addresses and its settings. Devices can be renamed (side panel or `F2`).
 
-## Kablolar ve bağlantı kuralları
+### Cables and rules
 
-Üç kablo ailesi vardır: düz, çapraz ve fiber. Wi-Fi de bir bağlantı türü olarak ayrıca bulunur.
+- **Straight and crossover (copper)** with Cat5, Cat5e, Cat6 and Cat6a. Devices are split into two groups; devices of different groups need a straight cable and devices of the same group need a crossover cable.
+- **Fiber** (multimode and single-mode), only on devices that have a fiber port. An OLT accepts fiber only.
+- **Wi-Fi** between a transmitter and a wireless client.
+- Only one cable can connect two devices. Cables can be unplugged, plugged in, deleted or changed to another type.
+- **Distance matters.** The canvas scale is 1 pixel = 0.25 m. Copper reaches 100 m at most, speed starts to drop after 50 m, and the link fails beyond 100 m. Multimode fiber reaches 300 m.
+- **Real speed** is the lowest of the cable category, the distance and the port speeds of both devices. Computers and laptops have a configurable Ethernet speed (100 Mbps to 10 Gbps).
 
-**Düz ve çapraz kablo (bakır).** Cihazlar iki gruba ayrılır. Bilgisayar, dizüstü, sunucu, router, firewall, OLT ve DDoS temizleme sunucusu bir grupta; switch, hub, access point, modem ve ONT diğer grupta yer alır. Farklı gruptaki cihazlar düz kablo, aynı gruptaki cihazlar çapraz kablo ile bağlanır. Yanlış kablo seçilirse bağlantı kırmızı kesik çizgiyle gösterilir ve veri akmaz.
+### Ports
 
-**Kablo kategorisi.** Bakır kablo için Cat5 (100 Mbps), Cat5e (1 Gbps), Cat6 (1 Gbps, 55 metreye kadar 10 Gbps) ve Cat6a (10 Gbps) seçilebilir. Kategori kablo seçildikten sonra sağ panelden değiştirilir.
+Each device has a limited number of Eth (copper) and SFP (fiber) ports, for example 1 on a computer, 8/16/24/48 plus 2 SFP on a switch, 5 plus 1 SFP on a router and 4/8/16 PON ports on an OLT. Ports are assigned automatically when you connect a cable and appear in the side panel (and on the cable if you enable port labels). A device with no free port refuses new cables. Smartphones and IoT devices have no cable ports.
 
-**Fiber.** Çok modlu (10 Gbps, 300 metreye kadar) ve tek modlu (çok uzun mesafe) seçenekleri vardır. Yalnızca fiber portu olan cihazlarda kullanılabilir: switch, router, sunucu, firewall, modem, OLT, ONT ve DDoS temizleme sunucusu. OLT'nin bütün portları yalnızca fiber kabul eder. ONT ile OLT arası da fiberle yapılır.
+### Wi-Fi
 
-**Mesafe.** Tuvaldeki ölçek 1 piksel = 0,25 metredir. Bakır kablo en fazla 100 metre destekler, 100 metreyi aşan bağlantı çalışmaz. 50 metreden sonra hız kademeli olarak düşer ve 100 metrede yarıya iner. Cihazı sürükleyerek mesafeyi canlı değiştirebilirsin.
+- Standards 802.11b, g, n, ac and ax with different range, speed and band. Signal fades with distance and the link fails out of range.
+- **Channel interference:** transmitters on close channels in the same band with overlapping range disturb each other (shown with red circles) and reduce speed. Choosing far-apart channels such as 1, 6 and 11 fixes it.
+- Routers have Wi-Fi only if you enable it. Mesh nodes can link to each other wirelessly and do not interfere with each other. Clients can choose their own Wi-Fi version.
 
-**Hız.** Bir bağlantının gerçek hızı; kablo kategorisi, mesafe ve iki ucundaki cihazların port hızından en düşüğüdür. Örneğin Cat6a ile bir bilgisayara bağlansan bile bilgisayar portu 1 Gbps olduğu için hız 1 Gbps'te kalır. Paket gönderdiğinde debug günlüğü yolun en yavaş halkasını (darboğaz) belirtir.
+### Addressing, DHCP and DNS
 
-**Kabloyu tak/çıkar/sil.** Bir kabloyu seçtiğinde sağ panelden çıkarabilir, yeniden takabilir, silebilir veya türünü değiştirebilirsin. Çıkarılmış kablo ortasında boşluk olan gri çizgi olarak görünür.
+- Every device that can have an IP gets a random, unique address in `192.168.1.0/24`. IP, prefix length and default gateway can be edited.
+- Devices in different subnets need a router in the path and a gateway set to that router's address on both sides. Otherwise the debug log tells you what is missing. Mismatched prefix lengths and duplicate IPs are detected.
+- A router or server can act as a **DHCP server**. A client set to use DHCP leases an address, prefix and gateway from a server it can reach without crossing a router; if none is found it falls back to an `169.254.x.x` (APIPA) address.
+- A **DNS server** directly connected to a server gives it the name of a popular website (such as `google.com`). You can ping that name.
 
-## Kablosuz bağlantı
+### Packets, latency and diagnostics
 
-Wi-Fi bağlantısı bir verici ile bir istemci arasında kurulur. Verici olarak access point, modem ve (isteğe bağlı) router kullanılabilir. Router'ların hepsinde Wi-Fi bulunmadığı için router'ı seçip "Bu router'da Wi-Fi var" kutusunu işaretlemen gerekir. İstemci olarak dizüstü, akıllı telefon ve IoT cihazı kullanılabilir. Telefon ve IoT cihazları yalnızca Wi-Fi destekler, kablo takılamaz.
+- Packets travel along the cables, the device box glows when a packet arrives, and a reply comes back. Choose the protocol (ICMP, ARP, TCP, UDP, HTTP, DNS, DHCP) to color and label the packet.
+- Latency depends on cable type, distance, device processing time and Wi-Fi signal. Weak Wi-Fi and very long copper cables cause packet loss.
+- **Ping ×4** reports sent, received, loss and min/avg/max round-trip time. **Traceroute** lists every hop with name, IP and time. Typing a domain name in the name box pings through DNS.
+- Play and pause the simulation at any time. The debug log explains why a packet cannot reach its destination, and the faulty cable blinks red.
 
-- **Standartlar:** 802.11b, g, n, ac ve ax (Wi-Fi 6) seçilebilir. Her standardın menzili, hızı ve bandı farklıdır. Verici etrafında menzil çemberi ve yayılan dalgalar görünür; standart hızlandıkça animasyon da hızlanır.
-- **Sinyal:** Sinyal gücü mesafeyle azalır ve kablo üzerinde yüzde olarak gösterilir. Çizgi renkli (yeşilden kırmızıya) çizilir. Menzil dışında bağlantı geçersiz olur.
-- **Kanal çakışması:** Vericilere 1 ile 11 arasında bir kanal atanır. Aynı bantta (802.11ac 5 GHz, diğerleri 2.4 GHz) kanalı birbirine yakın ve menzilleri kesişen vericiler birbirine parazit yapar. Çakışan vericilerin çemberi kırmızı olur, istemcinin hızı düşer ve kabloda uyarı simgesi görünür. Kanalları birbirinden uzak seçmek (örneğin 1, 6, 11) sorunu giderir.
+### Switch loops and STP
 
-## Güvenlik simülasyonu
+Connecting switches in a loop with STP on blocks a redundant link automatically (shown in amber). With STP off the loop causes a broadcast storm and packets are dropped. STP and ARP protection (DAI) are set per switch.
 
-Bilgisayar, dizüstü, telefon ve IoT cihazları için dört saldırı türü seçilebilir:
+### Security simulation
 
-- **Botnet / DDoS:** Sunuculara sürekli saldırı paketi gönderir. DDoS temizleme sunucusu paketleri atar ve IP'yi bloklar.
-- **Port tarama:** Sunucudaki açık portları bulur. Firewall taramayı tespit edip saldırganı bloklar.
-- **SSH kaba kuvvet:** Yeterince deneme gelirse sunucu ele geçirilir. Firewall saldırganı bloklar.
-- **ARP zehirleme:** Aynı yerel ağdaki cihazların trafiğini dinler. Switch'te ARP koruması (DAI) açılırsa saldırı engellenir.
+Computers, laptops, smartphones and IoT devices can be turned into attackers:
 
-Aşağıda Botnet/DDoS ayrıntıları verilmiştir.
+- **Botnet / DDoS:** floods servers and can crash them. A DDoS scrubber discards the attack and blocks the source IP; a firewall drops part of it.
+- **Port scan** and **SSH brute force:** a firewall detects and blocks the attacker. Without one, open ports are found or the server is compromised.
+- **ARP spoofing:** intercepts traffic on the same local network. DAI on a switch stops it.
 
-Bilgisayar, dizüstü, telefon ve IoT cihazları "botnet virüslü" olarak işaretlenebilir. Virüslü cihaz, yolu olan sunuculara sürekli DDoS paketi gönderir (kırmızı paketler).
+A blocked device has to reset its IP from the side panel.
 
-- **Korumasız sunucu:** Saldırı paketleri sunucunun yük çubuğunu doldurur. Yük sınırı aşılınca sunucu çöker ve normal isteklere cevap vermez.
-- **Firewall:** Yolda bir firewall varsa saldırı paketlerinin bir kısmını düşürür, ancak IP bloklayamaz.
-- **DDoS temizleme sunucusu:** Yoldaki saldırı paketlerinin tamamını çöpe atar. Aynı IP'den belli sayıda saldırı paketi gelince o IP'yi bloklar. Bloklu cihazın normal trafiği de temizleme sunucusunda durdurulur.
-- **IP sıfırlama:** Bloklanan cihazın sağ panelindeki butonla yeni bir IP alması gerekir. Virüs temizlenmezse cihaz yeniden saldırır ve yeniden bloklanır.
+### Learning tools
 
-## Topoloji, geri alma ve dil
+- A built-in **guide** with devices, cables, protocols, usage and about pages.
+- **Tasks:** nine hands-on labs (first network, subnets, DHCP, Wi-Fi, FTTx, STP, DDoS defense, stopping a port scan, stopping ARP spoofing). The app checks your topology and remembers completed tasks.
+- **Samples:** ready-made topologies (home network with FTTx, small office, redundant switches, mesh home).
 
-Topolojiyi **Kaydet** ile `.lime.json` dosyasına yazıp **Aç** ile geri yükleyebilirsin. `Ctrl+Z` geri alır, `Ctrl+Y` (veya `Ctrl+Shift+Z`) yineler. Sağ üstteki listeden arayüz dili Türkçe veya İngilizce seçilir. Arayüz, cihaz açıklamaları, rehber ve mesajlar İngilizce olarak da bulunur; dil değiştirince uygulama yeniden yüklenir.
+### Everyday features
 
-## Gecikme, paket kaybı ve STP
+- Save and open topologies as `.lime.json` files, export the canvas as a PNG, undo and redo.
+- **Settings:** language (automatic, English, Turkish), animation speed, and labels (device names, IPs, cable speeds, ports).
+- **Updates:** the installed version checks GitHub for new releases at startup, downloads them in the background and asks you to restart. You can also check manually from Settings.
 
-Paket gönderince günlükte yol üzerindeki tahmini gidiş-dönüş süresi (RTT) ve paket kaybı yazar. Gecikme kablo türüne, mesafeye, cihaz işlem süresine ve Wi-Fi'de sinyal/parazite bağlıdır. Zayıf Wi-Fi sinyali ve 80 metreyi aşan bakır kablolar paket kaybına yol açar; kaybolan paket günlükte gösterilir. Switch'ler arasında döngü kurarsan STP açıkken yedek bağlantı otomatik bloklanır (turuncu, "STP" etiketli); STP kapalıysa broadcast fırtınası oluşur ve paketler düşer. STP, switch seçilince sağ panelden açılıp kapatılır.
+## Controls
 
-## IP, alt ağ ve DHCP
+| Action | How |
+| --- | --- |
+| Add a device | Pick it in the palette, click the canvas |
+| Connect devices | Pick a cable, drag from one device to another |
+| Pan | Drag an empty area with the left or right mouse button |
+| Zoom | Mouse wheel |
+| Select / move | Click / drag a device |
+| Delete selection | `Delete` |
+| Cancel the tool | `Esc` |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
+| Save | `Ctrl+S` |
+| Rename a device | `F2` |
 
-IP alabilen her cihazda IP adresi, önek uzunluğu (/16–/30) ve ağ geçidi (gateway) sağ panelden düzenlenir. Varsayılan olarak cihazlar `192.168.1.x` ağında rastgele ve benzersiz bir IP alır. Aynı alt ağdaki cihazlar doğrudan konuşur. Farklı alt ağdaki cihazlar için yolda bir router olmalı ve iki tarafın ağ geçidi o router'ın IP adresine ayarlanmalıdır; aksi halde debug günlüğü eksiği söyler. İki cihaz aynı IP'yi kullanırsa IP çakışması hatası verilir.
+## Project structure
 
-Router veya sunucu **DHCP sunucusu** yapılabilir. Bilgisayar, dizüstü, telefon veya IoT cihazında "DHCP'den IP al" işaretlenince cihaz, router'a geçmeden ulaşabildiği DHCP sunucusundan IP, önek ve ağ geçidi alır. Sunucu bulunamazsa `169.254.x.x` (APIPA) adresi atanır.
+```
+index.html      Page skeleton
+style.css       Styles
+main.js         Electron shell (window, auto-update, IPC)
+preload.js      Secure bridge exposing only version and update functions to the page
+icon.ico        App icon
+src/
+  settings.js   Settings (localStorage) and app version
+  data.js       Devices, cables, Wi-Fi standards, cable categories, port counts
+  i18n.js       English/Turkish strings, translation helpers, guide texts
+  core.js       Shared state, helpers, undo/redo history
+  sim.js        Simulation: links, ports, speed, latency, Wi-Fi, STP, IP/DHCP, attacks, tasks, packets, ping/traceroute
+  samples.js    Ready-made sample topologies
+  actions.js    Side-panel actions, save/open, PNG export, settings window
+  ui.js         Panels, guide, canvas drawing, mouse/keyboard and button handlers
+  app.js        Startup
+```
 
-## Görevler
+The scripts are loaded in this order by `index.html` and share their variables; no build step is needed. To add a device, start with `src/data.js`; for its rules look at `src/sim.js`, and for English text at `src/i18n.js`.
 
-"Görevler" düğmesinde hazır laboratuvarlar bulunur: ilk ağ, alt ağlar, DHCP, Wi-Fi ağı, FTTx, STP, DDoS savunması, port taramayı durdurma ve ARP zehirlemeyi engelleme. Görevi çözünce "Kontrol Et" ile doğrulatırsın; tamamlananlar kaydedilir.
+## Build from source
 
-## Çalıştırma kontrolleri ve debug
-
-Üst çubuktaki düğmeyle simülasyon durdurulup devam ettirilebilir. "Paket Gönder" ile önce kaynak, sonra hedef cihaza tıklarsın; paketin protokolünü (ICMP, ARP, TCP, UDP, HTTP, DNS, DHCP) listeden seçersin. Paket kablo üzerinde ilerler, bir cihaza vardığında cihazın kutusu kısa süre parlar ve paket yoluna devam eder. Hedefe ulaşınca yanıt paketi geri döner.
-
-Paket hedefe ulaşamazsa alttaki debug günlüğü nedenini söyler: kablo çıkarılmış, yanlış kablo türü, fiber desteklenmiyor, mesafe aşılmış, menzil dışı, IP bloklu, sunucu çökmüş veya iki cihaz arasında hiç yol yok. Sorunlu kablo birkaç saniye kırmızı yanıp söner.
-
-## Rehber ve eğitim
-
-Uygulama içindeki Rehber bölümünde cihazların açıklamaları, kablo kuralları, protokol listesi (ARP, ICMP, TCP, UDP, DHCP, DNS, HTTP, FTP, SSH, STP, VLAN, NAT, OSPF, RIP, BGP ve diğerleri), kategori ve hız bilgileri, Wi-Fi ve FTTx anlatımı ile kullanım yönergeleri bulunur.
-
-## Kullanım
-
-- Soldan bir cihaz seç, tuvale tıkla.
-- Soldan bir kablo türü seç, bir cihazdan diğerine sürükle.
-- Boşluğa sol veya sağ tıklayıp sürükleyerek tuvalde gez (cihaz ekleme ve kablo araçları açıkken de çalışır).
-- Fare tekerleğiyle yakınlaştır veya uzaklaştır.
-- Seçili cihazı veya kabloyu `Delete` ile sil. `Esc` aktif aracı iptal eder.
-- "Tümünü Sil" ile topolojiyi tek seferde temizle.
-
-## Kaynak koddan çalıştırma ve derleme
-
-Bu bölüm yalnızca geliştiriciler içindir; uygulamayı sadece kullanacaksan yukarıdaki İndirme bölümü yeterlidir. Node.js 18 veya üstü gerekir.
+You need a current LTS version of Node.js.
 
 ```
 npm install
 npm start
 ```
 
-Windows için .exe üretmek için:
+To build the Windows installer and the portable executable:
 
 ```
 npm run dist
 ```
 
-Çıktı `dist` klasöründe taşınabilir (kurulumsuz) bir .exe olarak oluşur. Derleme sırasında "Cannot create symbolic link" hatası alırsan terminali yönetici olarak aç veya Windows'ta Geliştirici Modu'nu etkinleştir. Bu adımlar yalnızca derleyen kişi için gereklidir, uygulamayı kullananların bir şey yapmasına gerek yoktur.
+The output is written to `dist/`. Upload the installer, the portable executable, `latest.yml` and the `.blockmap` file to a GitHub release; the auto-updater needs `latest.yml`.
 
-## Sınırlamalar
+Troubleshooting:
 
-Bu bir eğitim simülatörüdür, gerçek bir ağ yığını değildir. Alt ağ ve DHCP basitleştirilmiştir: router tek IP adresine sahiptir (çoklu arayüz ve yönlendirme tablosu yoktur), VLAN, NAT ve gerçek DNS çözümlemesi simüle edilmez. STP'de kök köprü en düşük numaralı switch'tir ve port rolleri modellenmez. Saldırılar basitleştirilmiş modellerdir. Protokol seçimi paketin etiketi ve rengi içindir. Cihazlarda port numarası yoktur ve iki cihaz arasına yalnızca bir kablo çekilebilir.
+- `Cannot create symbolic link` during the build: run the terminal as administrator or enable Developer Mode in Windows.
+- `Electron failed to install correctly` on `npm start`: run `node node_modules/electron/install.js`, then try again.
 
-## Proje yapısı
+## Limitations
 
-```
-index.html      Arayüz iskeleti
-style.css       Görünüm
-main.js         Electron kabuğu (pencere, otomatik güncelleme)
-icon.ico        Uygulama ikonu
-src/
-  data.js       Cihazlar, kablolar, Wi-Fi standartları, kablo kategorileri, protokoller
-  i18n.js       Türkçe/İngilizce metinler, çeviri yardımcıları, rehber metinleri
-  core.js       Ortak durum, yardımcılar, geri al/yinele geçmişi
-  sim.js        Simülasyon kuralları: bağlantı, hız, gecikme, Wi-Fi, STP, IP/DHCP, saldırılar, görevler, paketler
-  actions.js    Yan panelden tetiklenen işlemler, kaydet/aç
-  ui.js         Paneller, rehber, tuval çizimi, fare/klavye ve düğme işleyicileri
-  app.js        Başlangıç
-```
+This is a teaching tool, not a real network stack. Subnetting and DHCP are simplified: a router has a single IP address (no multiple interfaces or routing tables), and VLANs, NAT and real DNS resolution are not simulated. STP always picks the lowest-numbered switch as root and does not model port roles. Attacks are simplified models. The protocol you pick only labels and colors the packet.
 
-Betikler `index.html` içinde bu sırayla yüklenir ve ortak değişkenleri paylaşır; ek bir derleme aracı gerekmez. Yeni bir cihaz eklemek için `src/data.js` (DEV ve GRP), kuralları için `src/sim.js`, İngilizce metni için `src/i18n.js` dosyasına bakın.
+## Contributing
 
-## Katkı ve geri bildirim
+Bug reports and ideas are welcome in the **Issues** section. When reporting a bug, describe the topology you built and include the message from the debug log. Pull requests are welcome too.
 
-Hata bulursan veya bir özellik istersen GitHub'da **Issues** bölümünden bildirebilirsin. Hata bildirirken kurduğun topolojiyi ve debug günlüğündeki mesajı yazarsan sorunu bulmak kolaylaşır. Katkılar için fork edip pull request açabilirsin.
+## License
 
-## Lisans
-
-MIT. Ayrıntılar `LICENSE` dosyasında.
+MIT, see the `LICENSE` file.
 
 ---
 
-Made by Nomad with Claude AI
-https://github.com/nomadkm
+Made by Nomad with Claude AI · https://github.com/nomadkm

@@ -1,11 +1,6 @@
 // Language: Turkish/English strings, translation helpers and guide texts
 
-let lang = "tr";
-try {
-  lang = localStorage.getItem("lang") || "tr";
-} catch (e) {
-}
-;
+let lang = S.lang === "auto" ? (navigator.language || "tr").toLowerCase().startsWith("tr") ? "tr" : "en" : S.lang;
 const EN = {
   "⏸ Duraklat": "⏸ Pause",
   "▶ Çalıştır": "▶ Run",
@@ -65,6 +60,19 @@ const EN = {
   "Protokoller": "Protocols",
   "Kullanım": "Usage",
   "Hakkında": "About",
+  "Ayarlar": "Settings",
+  "📚 Rehber": "📚 Guide",
+  "Geri al (Ctrl+Z)": "Undo (Ctrl+Z)",
+  "Yinele (Ctrl+Y)": "Redo (Ctrl+Y)",
+  "Kaydet (Ctrl+S)": "Save (Ctrl+S)",
+  "Aç": "Open",
+  "PNG olarak kaydet": "Save as PNG",
+  "Logu temizle": "Clear log",
+  "Tümünü sil": "Delete all",
+  "Alan adı ile ping (isteğe bağlı)": "Ping by domain name (optional)",
+  "⚙ Ayarlar": "⚙ Settings",
+  "Örnekler": "Samples",
+  "📋 Örnekler": "📋 Samples",
   "🎯 Görevler": "🎯 Tasks",
   "Görevler": "Tasks",
   "🔧 Kablolama": "🔧 Cabling",
@@ -93,6 +101,10 @@ function trDom(r) {
     const v = tr(n.nodeValue);
     if (v !== n.nodeValue) n.nodeValue = v;
   }
+  (r || document.body).querySelectorAll("[title]").forEach((el) => {
+    const t = tr(el.title);
+    if (t !== el.title) el.title = t;
+  });
 }
 const L = (a, b) => lang == "en" ? b : a;
 const gd = (k, f) => lang == "en" && DE[k] ? DE[k][f == "d" ? 0 : 1] : DEV[k][f];
@@ -117,7 +129,7 @@ const DE = {
 const PE = { ARP: "Resolves IP to MAC.", ICMP: "Ping; reachability test.", IP: "Addressing and routing.", TCP: "Reliable, connection-oriented transport.", UDP: "Fast, connectionless transport.", DHCP: "Automatic IP assignment.", DNS: "Name-to-IP resolution.", HTTP: "The web (HTTPS is encrypted).", FTP: "File transfer.", SSH: "Secure remote management.", Telnet: "Unencrypted remote management.", SMTP: "Email delivery.", STP: "Prevents switch loops.", VLAN: "Logical network separation (802.1Q).", NAT: "Private-to-public IP translation.", OSPF: "Link-state interior routing.", RIP: "Distance-vector routing.", BGP: "Internet-scale routing." };
 const GE = {
   cab: "<h4>Straight cable (copper)</h4>Connects devices of different types: PC↔Switch, Router↔Switch.<h4>Crossover cable (copper)</h4>Connects devices of the same type: PC↔PC, Switch↔Switch, Router↔Router.<h4>Fiber optic</h4>Light-based, faster and longer range. Only for devices with a fiber port (Switch, Router, Server, Firewall, Modem, OLT, ONT, DNS, DDoS scrubber).<h4>Category and speed</h4>Cat5 100 Mbps, Cat5e 1 Gbps, Cat6 1 Gbps (10 Gbps up to 55 m), Cat6a 10 Gbps. Copper reaches 100 m at most; speed drops after 50 m and the link fails beyond 100 m. Multimode fiber reaches 300 m, single-mode much farther. Real speed is the lowest of the cable, the distance and both device ports. Scale: 1 pixel = 0.25 m. An OLT accepts fiber only. Two devices can share only one cable.<h4>Rule summary</h4><code>DTE</code>: PC, Laptop, Server, Router, Firewall, OLT, DDoS scrubber, DNS · <code>DCE</code>: Switch, Hub, AP, Modem, ONT, Mesh. Same group → crossover, different group → straight.<h4>Wi-Fi</h4>Use the Wi-Fi tool to drag a client to an Access Point, Router, Modem or Mesh node. Signal fades with distance and the link fails out of range. 802.11b is slow (11 Mbps); ac/ax are fast. Select a transmitter to change its standard and channel. Router Wi-Fi is optional. Transmitters on close channels with overlapping range interfere (red circles); choose far-apart channels such as 1-6-11. Smartphones and IoT devices support Wi-Fi only.<h4>FTTx (OLT/ONT)</h4>OLT to ONT is fiber only. Run a straight cable from the ONT to a router.",
-  use: "<h4>Getting started</h4>1) Pick a device on the left and click the canvas.<br>2) Pick a cable type and drag from one device to another.<br>3) ✔ means a valid link, ✘ a wrong one; data does not flow on wrong links.<br>4) Press “Send Packet”, then click the source and the destination.<br>5) If it fails, the debug log tells you why and the faulty cable blinks red.<br>6) Select a cable to unplug, plug in or delete it. <code>Delete</code> removes the selection, <code>Esc</code> cancels the tool, <code>Ctrl+Z</code> / <code>Ctrl+Y</code> undo and redo.<h4>IP, subnets and DHCP</h4>Select a device to edit its IP, prefix and gateway. Devices on different subnets need a router and, on both sides, a gateway set to that router’s IP. A router or server can be a DHCP server; tick “Get IP from DHCP” on a client to lease an address (169.254.x.x means no DHCP server was found).<h4>Attacks</h4>Select a computer, laptop, smartphone or IoT device and choose an attack: Botnet/DDoS (stop it with a DDoS scrubber), port scan and SSH brute force (stop them with a firewall), ARP spoofing (stop it with DAI on a switch). Blocked devices must reset their IP.<h4>Tasks</h4>Open Tasks for ready-made labs.<h4>Navigation</h4>Drag with the left or right mouse button to pan; scroll to zoom."
+  use: "<h4>Getting started</h4>1) Pick a device on the left and click the canvas.<br>2) Pick a cable type and drag from one device to another.<br>3) ✔ means a valid link, ✘ a wrong one; data does not flow on wrong links.<br>4) Press “Send Packet”, then click the source and the destination.<br>5) If it fails, the debug log tells you why and the faulty cable blinks red.<br>6) Select a cable to unplug, plug in or delete it. <code>Delete</code> removes the selection, <code>Esc</code> cancels the tool, <code>Ctrl+Z</code> / <code>Ctrl+Y</code> undo and redo.<h4>IP, subnets and DHCP</h4>Select a device to edit its IP, prefix and gateway. Devices on different subnets need a router and, on both sides, a gateway set to that router’s IP. A router or server can be a DHCP server; tick “Get IP from DHCP” on a client to lease an address (169.254.x.x means no DHCP server was found).<h4>Attacks</h4>Select a computer, laptop, smartphone or IoT device and choose an attack: Botnet/DDoS (stop it with a DDoS scrubber), port scan and SSH brute force (stop them with a firewall), ARP spoofing (stop it with DAI on a switch). Blocked devices must reset their IP.<h4>Tasks</h4>Open Tasks for ready-made labs.<h4>Ping, traceroute and names</h4>Choose “Ping ×4” or “Traceroute” in the packet list; type a domain name (for example google.com) in the name box and click a source device to ping it through DNS.<h4>Ports</h4>Every device has a limited number of Eth (copper) and SFP (fiber) ports, assigned automatically; a full device accepts no more cables. Switch and OLT sizes can be changed in the side panel.<h4>Navigation</h4>Drag with the left or right mouse button to pan; scroll to zoom."
 };
 const RX = [
   [/Düz \(bakır\)/g, "Straight (copper)"],

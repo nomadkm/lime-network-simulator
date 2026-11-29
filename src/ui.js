@@ -19,6 +19,20 @@ function HW(d) {
   }
   return h ? `<div class="bx">${h}</div>` : "";
 }
+function PT(d) {
+  const [ce, cf] = portCnt(d), ue = usedP(d, "e").size, uf = usedP(d, "f").size;
+  let h = `<div class="bx">🔌 ${L("Portlar", "Ports")}: `;
+  if (ce) h += `Eth ${ue}/${ce} `;
+  if (cf) h += `SFP ${uf}/${cf}`;
+  if (!ce && !cf) h += L("kablo portu yok (Wi-Fi)", "no cable ports (Wi-Fi)");
+  if (d.type == "switch" || d.type == "olt") h += `<br>${L("Port sayısı", "Port count")}: <select onchange="setSz(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:3px">${(d.type == "switch" ? [8, 16, 24, 48] : [4, 8, 16]).map((n) => `<option ${(d.sz || 8) == n ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+  const ls = links.filter((l) => l.cable != "wifi" && (l.a == d.id || l.b == d.id));
+  if (ls.length) h += "<br><small>" + ls.map((l) => {
+    const m = l.a == d.id ? l.pa : l.pb, o = dv(l.a == d.id ? l.b : l.a), op = l.a == d.id ? l.pb : l.pa;
+    return `${pLbl(m)} → ${o.name} (${pLbl(op)})`;
+  }).join("<br>") + "</small>";
+  return h + "</div>";
+}
 function log(m, c = "in") {
   const d = document.createElement("div");
   d.className = c;
@@ -71,6 +85,12 @@ cv.onmousedown = (e) => {
   if (pingSrc !== null || $("ping").classList.contains("on")) {
     if (!d) return;
     if (pingSrc === null) {
+      const nm = $("tname").value.trim();
+      if (nm) {
+        sendName(d.id, nm);
+        $("ping").classList.remove("on");
+        return;
+      }
       pingSrc = d.id;
       log("Kaynak: " + d.name + " — şimdi hedef cihaza tıklayın.", "wr");
     } else {
@@ -128,8 +148,14 @@ addEventListener("mouseup", (e) => {
         return;
       }
       snap();
-      const l = { id: nid++, a: drag.from, b: d.id, cable: tool, cat: tool == "fiber" ? "sm" : "5e", plugged: true };
-      links.push(l);
+      const res = addLink(drag.from, d.id, tool, tool == "fiber" ? "sm" : "5e");
+      if (res.err) {
+        undo.pop();
+        log("✘ " + res.err, "er");
+        drag = null;
+        return;
+      }
+      const l = res.l;
       const [ok, r] = chk(l);
       log(`${dv(l.a).name} ⇄ ${d.name} (${CAB[tool].n}) bağlandı.` + (ok ? " ✔ Doğru bağlantı." : " ✘ YANLIŞ: " + r), ok ? "ok" : "er");
       sel = { k: "l", id: l.id };
@@ -148,6 +174,19 @@ cv.onwheel = (e) => {
 cv.onauxclick = (e) => e.preventDefault();
 cv.oncontextmenu = (e) => e.preventDefault();
 addEventListener("keydown", (e) => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key != "Escape") return;
+  if (e.key == "F2" && sel && sel.k == "d") {
+    e.preventDefault();
+    const i = $("rn");
+    if (i) {
+      i.focus();
+      i.select();
+    }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "s") {
+    e.preventDefault();
+    saveTopo();
+  }
   if (e.key == "Escape") {
     tool = "sel";
     pingSrc = null;
@@ -171,7 +210,7 @@ function panel0() {
   }
   if (sel.k == "d") {
     const d = dv(sel.id), I = DEV[d.type], ls = links.filter((l) => l.a == d.id || l.b == d.id);
-    s.innerHTML = `<h3>${I.e} ${d.name}</h3><div class="r">${I.n}${d.ip ? ' · <b style="color:#fff">' + d.ip + "</b>" : ""}</div>${hasWf(d) ? `<div class="bx">📶 Wi-Fi standardı<br><select onchange="setStd(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px;width:100%">${Object.keys(STD).map((k) => `<option value="${k}" ${d.std == k ? "selected" : ""}>${STD[k].n} · ${STD[k].m}</option>`).join("")}</select><br>Kanal: <select onchange="setCh(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => `<option ${d.ch == k ? "selected" : ""}>${k}</option>`).join("")}</select>${conf(d) ? '<div class="er">⚠ Kanal çakışması var (kırmızı çember)</div>' : ""}<small>Yakın kanaldaki vericiler birbirine parazit yapar; 1-6-11 idealdir. 802.11ac 5 GHz’dir.</small></div>` : ""}${d.type == "router" ? `<div class="bx"><label><input type="checkbox" ${d.wifi ? "checked" : ""} onchange="wfx(this.checked)"> Bu router’da Wi-Fi var</label></div>` : ""}${false ? `` : ""}<div>${gd(d.type, "d")}</div>${HW(d)}${["pc", "laptop", "phone", "iot"].includes(d.type) ? `<div class="bx">🦠 ${L("Saldırı", "Attack")}: <select onchange="setAtk(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">${[["", L("Yok", "None")], ["ddos", "Botnet / DDoS"], ["scan", L("Port tarama", "Port scan")], ["arp", L("ARP zehirleme", "ARP spoofing")], ["brute", L("SSH kaba kuvvet", "SSH brute force")]].map(([k, n]) => `<option value="${k}" ${(d.atk || "") == k ? "selected" : ""}>${n}</option>`).join("")}</select>${d.blk ? '<div class="er">⛔ IP bloklandı (DDoS)</div>' : ""}<br><button onclick="rip()">🔄 IP Sıfırla</button></div>` : ""}<div class="bx"><b>🔧 Kablolama</b><br>${gd(d.type, "c")}<br><small>Fiber: ${I.f ? "destekler ✔" : "desteklemez ✘"}${I.mx ? " · Maks. port: " + fmt(I.mx) : ""}</small></div><div class="r">Bağlantılar: ${ls.length}</div><button onclick="del()">🗑 Cihazı Sil</button>`;
+    s.innerHTML = `<h3>${I.e} <input id="rn" value="${esc(d.name)}" maxlength="24" onchange="setName(this.value)" style="width:78%;background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:3px 6px;font-size:15px"></h3><div class="r">${I.n}${d.ip ? ' · <b style="color:#fff">' + d.ip + "</b>" : ""}</div>${hasWf(d) ? `<div class="bx">📶 Wi-Fi standardı<br><select onchange="setStd(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px;width:100%">${Object.keys(STD).map((k) => `<option value="${k}" ${d.std == k ? "selected" : ""}>${STD[k].n} · ${STD[k].m}</option>`).join("")}</select><br>Kanal: <select onchange="setCh(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => `<option ${d.ch == k ? "selected" : ""}>${k}</option>`).join("")}</select>${conf(d) ? '<div class="er">⚠ Kanal çakışması var (kırmızı çember)</div>' : ""}<small>Yakın kanaldaki vericiler birbirine parazit yapar; 1-6-11 idealdir. 802.11ac 5 GHz’dir.</small></div>` : ""}${d.type == "router" ? `<div class="bx"><label><input type="checkbox" ${d.wifi ? "checked" : ""} onchange="wfx(this.checked)"> Bu router’da Wi-Fi var</label></div>` : ""}${false ? `` : ""}<div>${gd(d.type, "d")}</div>${HW(d)}${["pc", "laptop", "phone", "iot"].includes(d.type) ? `<div class="bx">🦠 ${L("Saldırı", "Attack")}: <select onchange="setAtk(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">${[["", L("Yok", "None")], ["ddos", "Botnet / DDoS"], ["scan", L("Port tarama", "Port scan")], ["arp", L("ARP zehirleme", "ARP spoofing")], ["brute", L("SSH kaba kuvvet", "SSH brute force")]].map(([k, n]) => `<option value="${k}" ${(d.atk || "") == k ? "selected" : ""}>${n}</option>`).join("")}</select>${d.blk ? '<div class="er">⛔ IP bloklandı (DDoS)</div>' : ""}<br><button onclick="rip()">🔄 IP Sıfırla</button></div>` : ""}<div class="bx"><b>🔧 Kablolama</b><br>${gd(d.type, "c")}<br><small>Fiber: ${I.f ? "destekler ✔" : "desteklemez ✘"}${I.mx ? " · Maks. port: " + fmt(I.mx) : ""}</small></div>${PT(d)}<div class="r">Bağlantılar: ${ls.length}</div><button onclick="del()">🗑 Cihazı Sil</button>`;
   } else {
     const l = lk(sel.id);
     if (!l) {
@@ -179,7 +218,7 @@ function panel0() {
       return panel();
     }
     const [ok, r] = chk(l);
-    s.innerHTML = `<h3>${l.cable == "fiber" ? "💡" : "🔗"} Kablo</h3><div class="r">${dv(l.a).name} ⇄ ${dv(l.b).name}</div><div>Tür: <b>${CAB[l.cable].n}</b></div>${l.cable != "wifi" ? '<div>Kategori: <select onchange="setCat(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">' + (l.cable == "fiber" ? ["mm", "sm"] : ["5", "5e", "6", "6a"]).map((k) => `<option value="${k}" ${catOf(l) == k ? "selected" : ""}>${CAT[k].n}</option>`).join("") + "</select></div>" : ""}${ok ? "<div>Mesafe: <b>" + (l.cable == "wifi" ? Math.round(dm(l)) : dm(l)) + " m</b> · Hız: <b>" + fmt(mbps(l)) + "</b></div><div>Gecikme: <b>" + lat(l).toFixed(1) + " ms</b> · Paket kaybı: <b>%" + (lossP(l) * 100).toFixed(1) + "</b></div>" : ""}${l.cable == "wifi" && ok ? "<div>Sinyal: <b>" + Math.round(sig(l) * 100) + "%</b> · " + STD[apOf(l).std || "n"].m + "</div>" + (intf(l) > 0.05 ? '<div class="wr">⚠ Parazit: %' + Math.round(Math.min(1, intf(l)) * 100) + " — kanalı değiştirin.</div>" : "") : ""}<div class="${ok ? "ok" : "er"}">${ok ? "✔ Doğru bağlantı" : "✘ Yanlış: " + r}</div><div class="bx">Durum: ${l.plugged ? "Takılı" : "Çıkarılmış"}</div><button onclick="plug()">${l.plugged ? "🔌 Kabloyu Çıkar" : "🔌 Kabloyu Tak"}</button> <button onclick="del()">🗑 Sil</button><div class="bx"><small>Tür değiştir:</small><br>${Object.keys(CAB).map((k) => `<button onclick="ct('${k}')">${CAB[k].n}</button>`).join(" ")}</div>`;
+    s.innerHTML = `<h3>${l.cable == "fiber" ? "💡" : "🔗"} Kablo</h3><div class="r">${dv(l.a).name} ⇄ ${dv(l.b).name}</div>${l.cable != "wifi" ? `<div class="r"><small>${pLbl(l.pa)} ⇄ ${pLbl(l.pb)}</small></div>` : ""}<div>Tür: <b>${CAB[l.cable].n}</b></div>${l.cable != "wifi" ? '<div>Kategori: <select onchange="setCat(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">' + (l.cable == "fiber" ? ["mm", "sm"] : ["5", "5e", "6", "6a"]).map((k) => `<option value="${k}" ${catOf(l) == k ? "selected" : ""}>${CAT[k].n}</option>`).join("") + "</select></div>" : ""}${ok ? "<div>Mesafe: <b>" + (l.cable == "wifi" ? Math.round(dm(l)) : dm(l)) + " m</b> · Hız: <b>" + fmt(mbps(l)) + "</b></div><div>Gecikme: <b>" + lat(l).toFixed(1) + " ms</b> · Paket kaybı: <b>%" + (lossP(l) * 100).toFixed(1) + "</b></div>" : ""}${l.cable == "wifi" && ok ? "<div>Sinyal: <b>" + Math.round(sig(l) * 100) + "%</b> · " + STD[apOf(l).std || "n"].m + "</div>" + (intf(l) > 0.05 ? '<div class="wr">⚠ Parazit: %' + Math.round(Math.min(1, intf(l)) * 100) + " — kanalı değiştirin.</div>" : "") : ""}<div class="${ok ? "ok" : "er"}">${ok ? "✔ Doğru bağlantı" : "✘ Yanlış: " + r}</div><div class="bx">Durum: ${l.plugged ? "Takılı" : "Çıkarılmış"}</div><button onclick="plug()">${l.plugged ? "🔌 Kabloyu Çıkar" : "🔌 Kabloyu Tak"}</button> <button onclick="del()">🗑 Sil</button><div class="bx"><small>Tür değiştir:</small><br>${Object.keys(CAB).map((k) => `<button onclick="ct('${k}')">${CAB[k].n}</button>`).join(" ")}</div>`;
   }
 }
 function pal() {
@@ -275,7 +314,13 @@ function draw(n) {
     cx.font = "11px Segoe UI";
     cx.textAlign = "center";
     cx.fillText(l.stpBlk ? "STP ⛔" : l.cable == "wifi" && ok ? Math.round(sig(l) * 100) + "%" + (intf(l) > 0.05 ? "⚠" : "") : ok ? "✔" : "✘", (a.x + b.x) / 2, (a.y + b.y) / 2 - 6);
-    if (ok) cx.fillText(fmt(mbps(l)), (a.x + b.x) / 2, (a.y + b.y) / 2 + 8);
+    if (ok && S.speeds) cx.fillText(fmt(mbps(l)), (a.x + b.x) / 2, (a.y + b.y) / 2 + 8);
+    if (S.ports && l.cable != "wifi") {
+      cx.fillStyle = "#9fb0c0";
+      cx.font = "9px Consolas";
+      cx.fillText(pLbl(l.pa), a.x + (b.x - a.x) * 0.2, a.y + (b.y - a.y) * 0.2 - 4);
+      cx.fillText(pLbl(l.pb), a.x + (b.x - a.x) * 0.8, a.y + (b.y - a.y) * 0.8 - 4);
+    }
   }
   if (drag && drag.k == "cab") {
     const a = dv(drag.from);
@@ -300,6 +345,11 @@ function draw(n) {
     cx.beginPath();
     cx.arc(x, y, 6, 0, 7);
     cx.fill();
+    if (window.LIME_MODE) {
+      cx.font = "16px Segoe UI Emoji";
+      cx.textAlign = "center";
+      cx.fillText("🍋", x, y + 6);
+    }
     cx.shadowBlur = 0;
   }
   for (const d of devs) {
@@ -334,8 +384,8 @@ function draw(n) {
     if (d.mitm) cx.fillText("🕵️", d.x + 26, d.y + 16);
     cx.fillStyle = "#cfd8e3";
     cx.font = "11px Segoe UI";
-    cx.fillText(d.name, d.x, d.y + 46);
-    if (d.ip) {
+    if (S.names) cx.fillText(d.name, d.x, d.y + 46);
+    if (d.ip && S.ips) {
       cx.fillStyle = "#8b98a8";
       cx.font = "10px Consolas";
       cx.fillText(d.ip, d.x, d.y + 58);
@@ -382,14 +432,15 @@ $("fi").onchange = (e) => {
   if (e.target.files[0]) openTopo(e.target.files[0]);
   e.target.value = "";
 };
-$("lng").value = lang;
-$("lng").onchange = () => {
-  try {
-    localStorage.setItem("lang", $("lng").value);
-  } catch (e) {
-  }
-  location.reload();
+$("cfg").onclick = () => {
+  $("md").style.display = "flex";
+  tab("cfg");
 };
+$("smp").onclick = () => {
+  $("md").style.display = "flex";
+  tab("sm");
+};
+$("png").onclick = exportPng;
 $("tasks").onclick = () => {
   $("md").style.display = "flex";
   tab("ts");
@@ -402,7 +453,7 @@ $("md").onclick = (e) => {
   if (e.target == $("md")) $("md").style.display = "none";
 };
 function tab0(t) {
-  $("mh").innerHTML = ["dev:Ağ Elemanları", "cab:Kablolar", "pro:Protokoller", "use:Kullanım", "ts:Görevler", "ab:Hakkında"].map((x) => {
+  $("mh").innerHTML = ["dev:Ağ Elemanları", "cab:Kablolar", "pro:Protokoller", "use:Kullanım", "ts:Görevler", "sm:Örnekler", "cfg:Ayarlar", "ab:Hakkında"].map((x) => {
     const [k, n] = x.split(":");
     return `<button class="${k == t ? "on" : ""}" onclick="tab('${k}')">${n}</button>`;
   }).join("") + `<button style="margin-left:auto" onclick="$('md').style.display='none'">✕</button>`;
@@ -420,9 +471,11 @@ function tab0(t) {
     for (const k in PP) h += `<h4>${k}</h4>${PP[k]}`;
   }
   ;
-  if (t == "use") h = `<h4>Başlangıç</h4>1) Soldan cihaz seçip tuvale tıklayın.<br>2) Kablo türünü seçip bir cihazdan diğerine sürükleyin.<br>3) ✔ doğru, ✘ yanlış bağlantıdır; yanlış kabloda veri akmaz.<br>4) “Paket Gönder” ile kaynak ve hedefe tıklayın.<br>5) Ulaşmazsa alttaki Debug günlüğü hatayı söyler, hatalı kablo kırmızı yanıp söner.<br>6) Kablo seçip çıkarın/takın/silin. <code>Delete</code> seçileni siler, <code>Esc</code> aracı iptal eder.<h4>IP, alt ağ ve DHCP</h4>Cihazı seçip IP, önek ve ağ geçidini düzenleyin. Farklı alt ağlardaki cihazlar için router gerekir ve iki tarafta da ağ geçidi o router’ın IP’si olmalıdır. Router veya sunucu DHCP sunucusu olabilir; istemcide “DHCP’den IP al”ı işaretleyin (169.254.x.x: DHCP sunucusu bulunamadı).<h4>Saldırılar</h4>Bilgisayar, dizüstü, telefon veya IoT cihazını seçip saldırı türünü belirleyin. <b>Botnet/DDoS:</b> sunuculara sürekli saldırı paketi (kırmızı) gönderir, sunucu çökebilir; firewall paketlerin bir kısmını düşürür, DDoS temizleme sunucusu hepsini atar ve IP’yi bloklar. <b>Port tarama</b> ve <b>SSH kaba kuvvet:</b> firewall tespit edip saldırganı bloklar; yoksa açık portlar bulunur veya sunucu ele geçirilir. <b>ARP zehirleme:</b> aynı ağdaki trafiği dinler; switch’te ARP koruması (DAI) engeller. Bloklanan cihaz sağ panelden IP’sini sıfırlamalıdır.<h4>Görevler</h4>Hazır görevler için Görevler düğmesini kullanın.<h4>Gezinme</h4>Boşluğa sol tık sürükle: gez · Fare tekerleği: yakınlaştır/uzaklaştır.`;
-  if (t == "ab") h = `<h4>🍋 Lime Network Simulator</h4>${L("Sürüm", "Version")} 1.2.0<br><br>Made by <b>Nomad</b> with Claude AI<br><a href="https://github.com/nomadkm" target="_blank" style="color:#9be21f">https://github.com/nomadkm</a>`;
+  if (t == "use") h = `<h4>Başlangıç</h4>1) Soldan cihaz seçip tuvale tıklayın.<br>2) Kablo türünü seçip bir cihazdan diğerine sürükleyin.<br>3) ✔ doğru, ✘ yanlış bağlantıdır; yanlış kabloda veri akmaz.<br>4) “Paket Gönder” ile kaynak ve hedefe tıklayın.<br>5) Ulaşmazsa alttaki Debug günlüğü hatayı söyler, hatalı kablo kırmızı yanıp söner.<br>6) Kablo seçip çıkarın/takın/silin. <code>Delete</code> seçileni siler, <code>Esc</code> aracı iptal eder.<h4>IP, alt ağ ve DHCP</h4>Cihazı seçip IP, önek ve ağ geçidini düzenleyin. Farklı alt ağlardaki cihazlar için router gerekir ve iki tarafta da ağ geçidi o router’ın IP’si olmalıdır. Router veya sunucu DHCP sunucusu olabilir; istemcide “DHCP’den IP al”ı işaretleyin (169.254.x.x: DHCP sunucusu bulunamadı).<h4>Saldırılar</h4>Bilgisayar, dizüstü, telefon veya IoT cihazını seçip saldırı türünü belirleyin. <b>Botnet/DDoS:</b> sunuculara sürekli saldırı paketi (kırmızı) gönderir, sunucu çökebilir; firewall paketlerin bir kısmını düşürür, DDoS temizleme sunucusu hepsini atar ve IP’yi bloklar. <b>Port tarama</b> ve <b>SSH kaba kuvvet:</b> firewall tespit edip saldırganı bloklar; yoksa açık portlar bulunur veya sunucu ele geçirilir. <b>ARP zehirleme:</b> aynı ağdaki trafiği dinler; switch’te ARP koruması (DAI) engeller. Bloklanan cihaz sağ panelden IP’sini sıfırlamalıdır.<h4>Görevler</h4>Hazır görevler için Görevler düğmesini kullanın.<h4>Ping, traceroute ve alan adı</h4>Paket listesinden “Ping ×4” veya “Traceroute” seçin; ad kutusuna bir alan adı (örneğin google.com) yazıp kaynak cihaza tıklarsanız ping DNS üzerinden hedefe gider.<h4>Portlar</h4>Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır, kablo çekilince otomatik atanır; dolu cihaza yeni kablo takılmaz. Switch ve OLT port sayısı yan panelden değiştirilir.<h4>Gezinme</h4>Boşluğa sol tık sürükle: gez · Fare tekerleği: yakınlaştır/uzaklaştır.`;
+  if (t == "ab") h = `<h4>🍋 Lime Network Simulator</h4>${L("Sürüm", "Version")} ${APP_VERSION}<br><br>Made by <b>Nomad</b> with Claude AI<br><a href="https://github.com/nomadkm" target="_blank" style="color:#9be21f">https://github.com/nomadkm</a>`;
   if (t == "ts") h = `<p>${L("Tamamlanan", "Completed")}: ${TASKS.filter((x) => done[x.id]).length}/${TASKS.length}</p>` + TASKS.map((x) => `<h4>${done[x.id] ? "✅" : "⬜"} ${x.n[lang == "en" ? 1 : 0]}</h4>${x.d[lang == "en" ? 1 : 0]}<br><button onclick="chkTask('${x.id}')">${L("Kontrol Et", "Check")}</button>`).join("");
+  if (t == "cfg") h = cfgHtml();
+  if (t == "sm") h = smpHtml();
   if (lang == "en" && GE[t]) h = GE[t];
   $("mb").innerHTML = h;
 }
