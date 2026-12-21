@@ -18,8 +18,8 @@ function limeRain() {
     g.clearRect(0, 0, c.width, c.height);
     for (const p of d) {
       p.y += p.v;
-      g.font = p.s + "px Segoe UI Emoji";
-      g.fillText("🍋", p.x, p.y);
+      const im = imgOf("lemon", "");
+      if (im.complete && im.naturalWidth) g.drawImage(im, p.x, p.y, p.s, p.s);
     }
     if (++t < 420) requestAnimationFrame(f);
     else c.remove();

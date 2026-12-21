@@ -4,17 +4,17 @@
 <div id="load"><svg width="110" height="110" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#9be21f"/><circle cx="50" cy="50" r="40" fill="#c8f56a"/><circle cx="50" cy="50" r="6" fill="#9be21f"/><g stroke="#9be21f" stroke-width="3"><path d="M50 50V12M50 50L83 31M50 50L83 69M50 50V88M50 50L17 69M50 50L17 31"/></g><circle cx="50" cy="50" r="40" fill="none" stroke="#6fae0f" stroke-width="3"/></svg>
 <h1>Lime Network Simulator</h1><p>Yükleniyor...</p><div class="sp"></div></div>
 <div id="app">
-<div id="top"><b>🍋 Lime</b>
-<button id="run" class="on">⏸ Duraklat</button><button id="ping">📨 Paket Gönder</button>
+<div id="top"><b><i data-i="lemon"></i> Lime</b>
+<button id="run" class="on"><i data-i="pause"></i> Duraklat</button><button id="ping"><i data-i="send"></i> Paket Gönder</button>
 <select id="proto"><option>ICMP</option><option value="PING4">Ping ×4</option><option value="TRACE">Traceroute</option><option>ARP</option><option>TCP</option><option>UDP</option><option>HTTP</option><option>DNS</option><option>DHCP</option></select>
 <input id="tname" placeholder="google.com" size="10" title="Alan adı ile ping (isteğe bağlı)">
 <span class="sep"></span>
-<button id="tasks">🎯 Görevler</button><button id="smp">📋 Örnekler</button><button id="guide">📚 Rehber</button>
+<button id="tasks"><i data-i="target"></i> Görevler</button><button id="smp"><i data-i="layers"></i> Örnekler</button><button id="guide"><i data-i="book"></i> Rehber</button>
 <span class="sep"></span>
-<button id="undo" title="Geri al (Ctrl+Z)">↶</button><button id="redo" title="Yinele (Ctrl+Y)">↷</button><button id="save" title="Kaydet (Ctrl+S)">💾</button><button id="open" title="Aç">📂</button><button id="png" title="PNG olarak kaydet">🖼</button>
+<button id="undo" title="Geri al (Ctrl+Z)"><i data-i="undo"></i></button><button id="redo" title="Yinele (Ctrl+Y)"><i data-i="redo"></i></button><button id="save" title="Kaydet (Ctrl+S)"><i data-i="save"></i></button><button id="open" title="Aç"><i data-i="open"></i></button><button id="png" title="PNG olarak kaydet"><i data-i="image"></i></button>
 <span class="sep"></span>
-<button id="clr" title="Logu temizle">🧹</button><button id="clrall" title="Tümünü sil">🗑</button>
-<button id="cfg" title="Ayarlar" style="margin-left:auto">⚙</button><input type="file" id="fi" accept=".json" hidden></div>
+<button id="clr" title="Logu temizle"><i data-i="broom"></i></button><button id="clrall" title="Tümünü sil"><i data-i="trash"></i></button>
+<button id="cfg" title="Ayarlar" style="margin-left:auto"><i data-i="gear"></i></button><input type="file" id="fi" accept=".json" hidden></div>
 <div id="pal"></div>
 <div id="cw"><canvas id="cv"></canvas><div class="hint">Sol/sağ tık sürükle: gez · Tekerlek: yakınlaştır</div></div>
 <div id="side"></div>
@@ -22,6 +22,7 @@
 <div id="md"><div><div id="mh"></div><div id="mb"></div></div></div>
 <script src="src/settings.js"></script>
 <script src="src/data.js"></script>
+<script src="src/icons.js"></script>
 <script src="src/i18n.js"></script>
 <script src="src/core.js"></script>
 <script src="src/sim.js"></script>
@@ -29,4 +30,5 @@
 <script src="src/actions.js"></script>
 <script src="src/ui.js"></script>
 <script src="src/extras.js"></script>
+<script src="src/tour.js"></script>
 <script src="src/app.js"></script></body></html>

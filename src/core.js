@@ -1,6 +1,7 @@
 // Shared state, DOM helpers and undo/redo history
 
 const $ = (i) => document.getElementById(i);
+const sn = (v) => S.snap ? Math.round(v / 25) * 25 : v;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 let devs = [], links = [], pk = [], glow = {}, nid = 1, view = { x: 0, y: 0, z: 1 }, tool = "sel", sel = null, running = true, pingSrc = null, bad = {}, drag = null, cur = { x: 0, y: 0 };
 const cv = $("cv"), cx = cv.getContext("2d");

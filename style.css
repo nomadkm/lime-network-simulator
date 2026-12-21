@@ -26,3 +26,44 @@ button:hover{border-color:var(--l)}button.on{background:var(--l);color:#111;bord
 #top button:not(#run):not(#ping):not(#tasks):not(#smp):not(#guide){min-width:30px;padding:0 6px}
 #top .sep{width:1px;height:18px;background:var(--b);margin:0 3px;flex-shrink:0}
 #top b{margin-right:6px}
+
+/* ---- v1.3.1 visual refresh ---- */
+.ic{width:1.25em;height:1.25em;vertical-align:-0.28em;flex-shrink:0}
+i[data-i]{display:inline-flex;font-style:normal}
+#top button,#pal button,#side button,#mb button{display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,transform .1s,color .15s}
+#top button:hover,#pal button:hover,#side button:hover,#mb button:hover{background:#2b3645}
+#top button:active,#pal button:active,#side button:active,#mb button:active{transform:scale(.96)}
+button.on:hover{background:var(--l)!important;filter:brightness(1.08)}
+#pal button{width:100%}
+#pal button .ic{color:var(--l);width:1.4em;height:1.4em}
+#pal button.on .ic{color:#111}
+#side h3 .ic{width:1.5em;height:1.5em;color:var(--l);vertical-align:-0.35em}
+#side .bx .ic,#mb h4 .ic{color:var(--l)}
+#mb h4 .ic{width:1.4em;height:1.4em;vertical-align:-0.35em;margin-right:4px}
+#mb h4 .ic.ok{color:var(--l)}#mb h4 .ic.circle{color:var(--m)}
+#top b{display:inline-flex;align-items:center;gap:6px;cursor:default}
+.lemon{width:1.5em;height:1.5em}
+#md{animation:fadein .18s ease-out}
+#md>div{animation:popin .22s cubic-bezier(.2,.9,.3,1.2)}
+#side>*{animation:slidein .22s ease-out}
+#log>div{animation:login .25s ease-out}
+#load svg{animation:pulse 1.6s ease-in-out infinite}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes popin{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@keyframes login{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+body.nofx *,body.nofx *::before,body.nofx *::after{animation:none!important;transition:none!important}
+/* ---- first-run tour ---- */
+#tour{position:fixed;inset:0;z-index:90}
+#tour .tspot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(8,11,15,.72),0 0 0 2px var(--l);transition:all .3s ease;pointer-events:none}
+#tour .tcard{position:fixed;width:340px;max-width:calc(100vw - 24px);background:var(--p);border:1px solid var(--l);border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px #000a;transition:left .3s ease,top .3s ease;animation:popin .25s ease-out}
+#tour .tcard h3{margin:0 0 6px;color:var(--l);font-size:16px}
+#tour .tcard p{margin:0 0 12px;line-height:1.5;color:var(--t)}
+#tour .tnav{display:flex;align-items:center;gap:6px}
+#tour .tdots{display:flex;gap:4px;margin-right:auto}
+#tour .tdots i{width:6px;height:6px;border-radius:50%;background:var(--b)}
+#tour .tdots i.a{background:var(--l)}
+#tour .tskip{background:none;border:none;color:var(--m);padding:4px 6px}
+select{background:#232c38;color:var(--t);border:1px solid var(--b);border-radius:6px;font:inherit}
+select:hover,input[type=text]:hover{border-color:var(--l)}

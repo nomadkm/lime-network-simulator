@@ -92,7 +92,8 @@ A blocked device has to reset its IP from the side panel.
 ### Everyday features
 
 - Save and open topologies as `.lime.json` files, export the canvas as a PNG, undo and redo.
-- **Settings:** language (automatic, English, Turkish), animation speed, and labels (device names, IPs, cable speeds, ports).
+- **Settings:** language (automatic, English, Turkish), accent color, interface size, grid and snap, animations (packet trail, ripples), animation speed and labels (device names, IPs, cable speeds, ports).
+- **First-run tour:** a short guided tour shows what to do on the first launch; it can be shown again from Settings.
 - **Updates:** the installed version checks GitHub for new releases at startup, downloads them in the background and asks you to restart. You can also check manually from Settings.
 
 ## Controls
@@ -120,6 +121,7 @@ preload.js      Secure bridge exposing only version and update functions to the 
 icon.ico        App icon
 src/
   settings.js   Settings (localStorage) and app version
+  icons.js      SVG icon set (devices, cables, interface, canvas badges)
   data.js       Devices, cables, Wi-Fi standards, cable categories, port counts
   i18n.js       English/Turkish strings, translation helpers, guide texts
   core.js       Shared state, helpers, undo/redo history
@@ -127,6 +129,8 @@ src/
   samples.js    Ready-made sample topologies
   actions.js    Side-panel actions, save/open, PNG export, settings window
   ui.js         Panels, guide, canvas drawing, mouse/keyboard and button handlers
+  extras.js     Small extras
+  tour.js       First-run guided tour
   app.js        Startup
 ```
 

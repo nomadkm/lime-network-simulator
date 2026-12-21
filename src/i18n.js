@@ -61,6 +61,8 @@ const EN = {
   "Kullanım": "Usage",
   "Hakkında": "About",
   "Ayarlar": "Settings",
+  "Fiber çok modlu": "Fiber multimode",
+  "Fiber tek modlu": "Fiber single-mode",
   "📚 Rehber": "📚 Guide",
   "Geri al (Ctrl+Z)": "Undo (Ctrl+Z)",
   "Yinele (Ctrl+Y)": "Redo (Ctrl+Y)",
@@ -85,10 +87,18 @@ const EN = {
   "Topoloji kaydedildi (topoloji.lime.json).": "Topology saved (topoloji.lime.json).",
   "✘ Geçersiz topoloji dosyası.": "✘ Invalid topology file."
 };
+const stripLead = (s) => s.replace(/^[^\p{L}\p{N}]+/u, "");
+const ENS = {};
+for (const k in EN) {
+  const a = stripLead(k);
+  if (a && !(a in EN) && !(a in ENS)) ENS[a] = stripLead(EN[k]);
+}
 function tr(x) {
   if (lang != "en") return x;
   const k = x.trim();
   if (EN[k]) return x.replace(k, EN[k]);
+  const k2 = stripLead(k);
+  if (ENS[k2]) return x.match(/^\s*/)[0] + ENS[k2];
   for (const p in EN) if (p.endsWith(" ") && x.startsWith(p)) return EN[p] + x.slice(p.length);
   for (const [re, rp] of RX) x = x.replace(re, rp);
   return x;
@@ -150,6 +160,7 @@ const RX = [
   [/Wi-Fi yalnızca Wi-Fi vericisi \(Access Point, Router, Modem\) ile kablosuz destekli cihaz \(dizüstü, telefon, IoT\) arasında kurulur\./, "Wi-Fi only connects a transmitter (Access Point, Router, Modem, Mesh) to a wireless client (laptop, smartphone, IoT)."],
   [/(.+), (.+) \((.+)\) menzili dışında; cihazı yaklaştırın veya daha uzun menzilli standart seçin\./, "$1 is out of range of $2 ($3); move it closer or choose a longer-range standard."],
   [/İki Wi-Fi vericisi yalnızca mesh düğümü aracılığıyla kablosuz bağlanabilir\./, "Two Wi-Fi transmitters can only link wirelessly through a mesh node."],
+  [/OLT–ONT arası yalnızca FİBER ile bağlanır\./, "OLT–ONT links must use FIBER only."],
   [/Mesh düğümleri birbirinin menzili dışında; yaklaştırın\./, "Mesh nodes are out of each other’s range; move them closer."],
   [/ eklendi\./, " added."],
   [/ bağlandı\./, " connected."],
@@ -204,7 +215,7 @@ const RX = [
   [/⚠ Kanal çakışması var \(kırmızı çember\)/, "⚠ Channel conflict (red circle)"],
   [/Yakın kanaldaki vericiler birbirine parazit yapar; 1-6-11 idealdir\. 802\.11ac 5 GHz’dir\./, "Transmitters on close channels interfere; 1-6-11 is ideal. 802.11ac is 5 GHz."],
   [/⚠ Parazit: %(\d+) — kanalı değiştirin\./, "⚠ Interference: $1% — change the channel."],
-  [/⛔ IP bloklandı \(DDoS\)/, "⛔ IP blocked"],
+  [/IP bloklandı \(DDoS\)/, "IP blocked"],
   [/Henüz kayıt yok\. Bir sunucuya doğrudan kablo bağlayın\./, "No records yet. Connect a cable directly to a server."],
   [/Wi-Fi standardı/, "Wi-Fi standard"],
   [/Alan adı:/, "Domain name:"]

@@ -17,6 +17,7 @@ if (window.lime) {
     if (el) el.textContent = updMsg(s);
   });
 }
+applySettings();
 pal();
 panel();
 requestAnimationFrame(step);
@@ -25,3 +26,6 @@ setTimeout(() => {
   $("load").style.opacity = 0;
   setTimeout(() => $("load").remove(), 500);
 }, 2200);
+setTimeout(() => {
+  if (!S.tour) startTour();
+}, 2900);

@@ -11,7 +11,7 @@ const SAMPLES = [
     n: ["Ev Ağı (FTTx)", "Home Network (FTTx)"],
     d: ["OLT → ONT → Wi-Fi’li router; bir switch, DHCP ve Wi-Fi istemcileri.", "OLT → ONT → router with Wi-Fi; a switch, DHCP and Wi-Fi clients."],
     build() {
-      const olt = mkd("olt", 60, 220), ont = mkd("ont", 240, 220), rt = mkd("router", 420, 220), sw = mkd("switch", 420, 380), pc = mkd("pc", 320, 520), pc2 = mkd("pc", 520, 520), lap = mkd("laptop", 520, 150), ph = mkd("phone", 540, 270), iot = mkd("iot", 530, 340);
+      const olt = mkd("olt", 60, 220), ont = mkd("ont", 240, 220), rt = mkd("router", 420, 220), sw = mkd("switch", 420, 380), pc = mkd("pc", 320, 520), pc2 = mkd("pc", 520, 520), lap = mkd("laptop", 540, 120), ph = mkd("phone", 610, 230), iot = mkd("iot", 550, 330);
       rt.wifi = 1;
       rt.dhsrv = 1;
       for (const d of [pc, pc2, lap, ph, iot]) d.dhcp = 1;
@@ -80,7 +80,7 @@ const SAMPLES = [
 function loadSample(id) {
   const s = SAMPLES.find((x) => x.id == id);
   if (!s) return;
-  if (devs.length && !confirm(L("Mevcut topoloji silinip örnek yüklensin mi?", "Replace the current topology with this sample?"))) return;
+  if (devs.length && S.confirm && !confirm(L("Mevcut topoloji silinip örnek yüklensin mi?", "Replace the current topology with this sample?"))) return;
   snap();
   devs = [];
   links = [];

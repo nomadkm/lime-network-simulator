@@ -103,7 +103,7 @@ function name(t) {
   return tr(DEV[t].n) + (devs.filter((d) => d.type == t).length + 1);
 }
 function newDev(t, x, y) {
-  return { id: nid++, type: t, x, y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null };
+  return { id: nid++, born: performance.now(), type: t, x, y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null };
 }
 // ---- ports
 const portCnt = (d) => d.type == "switch" ? [d.sz || 8, 2] : d.type == "olt" ? [0, d.sz || 8] : PORTS[d.type] || [0, 0];
@@ -156,7 +156,7 @@ function normPorts() {
 function place(p) {
   snap();
   const t = tool.slice(4);
-  devs.push(newDev(t, p.x, p.y));
+  devs.push(newDev(t, sn(p.x), sn(p.y)));
   log(tr(DEV[t].n) + " eklendi.");
   tool = "sel";
   pal();

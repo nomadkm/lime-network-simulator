@@ -92,7 +92,8 @@ Bloklanan cihazın yan panelden IP'sini sıfırlaması gerekir.
 ### Günlük kullanım
 
 - Topolojiyi `.lime.json` dosyasına kaydetme ve açma, tuvali PNG olarak dışa aktarma, geri alma ve yineleme.
-- **Ayarlar:** dil (otomatik, Türkçe, İngilizce), animasyon hızı ve etiketler (cihaz adları, IP'ler, kablo hızları, portlar).
+- **Ayarlar:** dil (otomatik, Türkçe, İngilizce), vurgu rengi, arayüz boyutu, ızgara ve yakalama, animasyonlar (paket izi, halka efektleri), animasyon hızı ve etiketler (cihaz adları, IP'ler, kablo hızları, portlar).
+- **İlk açılış turu:** İlk çalıştırmada ne yapılacağını gösteren kısa bir rehberli tur çıkar; Ayarlar'dan yeniden gösterilebilir.
 - **Güncelleme:** kurulu sürüm açılışta GitHub'da yeni sürüm olup olmadığına bakar, arka planda indirir ve yeniden başlatmanı ister. Ayarlar'dan elle de denetlenebilir.
 
 ## Kontroller
@@ -120,6 +121,7 @@ preload.js      Sayfaya yalnızca sürüm ve güncelleme işlevlerini açan güv
 icon.ico        Uygulama ikonu
 src/
   settings.js   Ayarlar (localStorage) ve uygulama sürümü
+  icons.js      SVG ikon seti (cihazlar, kablolar, arayüz, tuval rozetleri)
   data.js       Cihazlar, kablolar, Wi-Fi standartları, kablo kategorileri, port sayıları
   i18n.js       Türkçe/İngilizce metinler, çeviri yardımcıları, rehber metinleri
   core.js       Ortak durum, yardımcılar, geri al/yinele geçmişi
@@ -127,6 +129,8 @@ src/
   samples.js    Hazır örnek topolojiler
   actions.js    Yan panel işlemleri, kaydet/aç, PNG, ayarlar penceresi
   ui.js         Paneller, rehber, tuval çizimi, fare/klavye ve düğme işleyicileri
+  extras.js     Küçük ekstralar
+  tour.js       İlk açılış turu
   app.js        Başlangıç
 ```
 
