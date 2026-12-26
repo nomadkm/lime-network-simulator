@@ -17,6 +17,11 @@ const IC = {
   ont: '<rect x="5" y="10" width="14" height="9" rx="2"/><path d="M9 14.5h.01M12 14.5h.01M15 14.5h.01M12 10V4M9.5 6.5L12 4l2.5 2.5"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   iot: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+  printer: '<path d="M7 9V3h10v6M7 17H4v-8h16v8h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/><circle cx="9" cy="12" r="2.2"/>',
+  nas: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v13M15 3v13M5 16h14M9 18.5h.01M15 18.5h.01"/>',
+  splitter: '<path d="M3 12h7M10 12l10-7M10 12h11M10 12l10 7"/><circle cx="10" cy="12" r="2"/>',
+  dslam: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8v8M11 8v8M15 8v8M18 8v.01M18 12v.01"/>',
   // cables and tools
   straight: '<path d="M5 12h14"/><circle cx="4" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/>',
   cross: '<path d="M3 7h5c4 0 4 10 8 10h5M3 17h5c4 0 4-10 8-10h5"/>',

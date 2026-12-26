@@ -3,12 +3,12 @@
 function HW(d) {
   const I = DEV[d.type], st = 'style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px"';
   let h = "";
-  if (d.type == "pc" || d.type == "laptop") h += `Ethernet hızı: <select ${st} onchange="setEth(this.value)">${[100, 1e3, 2500, 1e4].map((v) => `<option value="${v}" ${(d.eth || 1e3) == v ? "selected" : ""}>${fmt(v)}</option>`).join("")}</select><br>`;
+  if (["pc", "laptop", "printer", "camera", "nas"].includes(d.type)) h += `Ethernet hızı: <select ${st} onchange="setEth(this.value)">${[100, 1e3, 2500, 1e4].map((v) => `<option value="${v}" ${(d.eth || 1e3) == v ? "selected" : ""}>${fmt(v)}</option>`).join("")}</select><br>`;
   if (I.w) h += `Wi-Fi sürümü: <select ${st} onchange="setWs(this.value)">${Object.keys(STD).map((k) => `<option value="${k}" ${(d.wstd || "n") == k ? "selected" : ""}>${STD[k].n}</option>`).join("")}</select><br>`;
   if (DEV[d.type].ip) {
     const dh = d.dhcp ? "disabled" : "", st2 = 'style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:3px"';
     h += `IP: <input ${st2} size="13" value="${d.ip || ""}" ${dh} onchange="setIp(this.value)"> /<select ${st2} ${dh} onchange="setPl(this.value)">${[16, 24, 25, 26, 28, 30].map((p) => `<option ${(d.pl || 24) == p ? "selected" : ""}>${p}</option>`).join("")}</select><br>${L("Ağ geçidi", "Gateway")}: <input ${st2} size="13" value="${d.gw || ""}" ${dh} onchange="setGw(this.value)"><br>`;
-    if (["pc", "laptop", "phone", "iot"].includes(d.type)) h += `<label><input type="checkbox" ${d.dhcp ? "checked" : ""} onchange="setDh(this.checked)"> ${L("DHCP’den IP al", "Get IP from DHCP")}</label><br>`;
+    if (EU.includes(d.type)) h += `<label><input type="checkbox" ${d.dhcp ? "checked" : ""} onchange="setDh(this.checked)"> ${L("DHCP’den IP al", "Get IP from DHCP")}</label><br>`;
     if (d.type == "router" || d.type == "server") h += `<label><input type="checkbox" ${d.dhsrv ? "checked" : ""} onchange="setDs(this.checked)"> ${L("DHCP sunucusu", "DHCP server")}</label><br>`;
   }
   if (d.type == "switch") h += `<label><input type="checkbox" ${d.stp !== 0 ? "checked" : ""} onchange="setStp(this.checked)"> STP (Spanning Tree) açık</label><br><label><input type="checkbox" ${d.dai ? "checked" : ""} onchange="setDai(this.checked)"> ${L("ARP koruması (DAI)", "ARP protection (DAI)")}</label><br>`;
@@ -42,17 +42,30 @@ function log(m, c = "in") {
   $("log").append(d);
   $("log").scrollTop = 1e9;
 }
+const CATS = { "Uç Cihazlar": "pc", "Ağ Cihazları": "switch", "Kablosuz": "wifi", "Sunucular": "server", "Güvenlik": "ddos", "Servis Sağlayıcı (FTTx)": "olt" };
+function catHtml(id, icon, name, short, items) {
+  return `<div class="cat" data-c="${id}"><button class="catb ${items.includes('class="on"') ? "act" : ""}">${ico(icon)}<span>${short}</span></button><div class="fly"><h4>${name}</h4>${items}</div></div>`;
+}
 function pal0() {
+  const short = { "Uç Cihazlar": "Uç", "Ağ Cihazları": "Ağ", "Kablosuz": "Kablosuz", "Sunucular": "Sunucu", "Güvenlik": "Güvenlik", "Servis Sağlayıcı (FTTx)": "Sağlayıcı" };
   let h = "";
-  for (const g in GRP) {
-    h += `<small>${g}</small>`;
-    for (const k of GRP[g]) h += `<button data-t="${k}" class="${tool == "add:" + k ? "on" : ""}">${DEV[k].e} <span>${DEV[k].n}</span></button>`;
-  }
-  h += "<small>KABLOLAR</small>";
-  for (const k in CAB) h += `<button data-t="${k}" class="${tool == k ? "on" : ""}">${ico(k)} <span>${CAB[k].n}</span></button>`;
-  h += `<small>ARAÇ</small><button data-t="sel" class="${tool == "sel" ? "on" : ""}">${ico("cursor")} <span>Seç / Taşı</span></button>`;
+  for (const g in GRP) h += catHtml(g, CATS[g], g, short[g], GRP[g].map((k) => `<button data-t="${k}" class="${tool == "add:" + k ? "on" : ""}">${DEV[k].e} <span>${DEV[k].n}</span></button>`).join(""));
+  h += catHtml("cable", "straight", "Kablolar", "Kablo", Object.keys(CAB).map((k) => `<button data-t="${k}" class="${tool == k ? "on" : ""}">${ico(k)} <span>${CAB[k].n}</span></button>`).join(""));
+  h += `<button data-t="sel" class="tool ${tool == "sel" ? "on" : ""}">${ico("cursor")}<span>Seç</span></button>`;
   $("pal").innerHTML = h;
-  $("pal").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  $("pal").querySelectorAll(".cat").forEach((c) => {
+    const f = c.querySelector(".fly"), place2 = () => {
+      f.style.top = Math.max(50, Math.min(c.getBoundingClientRect().top, innerHeight - f.offsetHeight - 8)) + "px";
+      f.style.left = $("pal").getBoundingClientRect().right + "px";
+    };
+    c.onmouseenter = place2;
+    c.querySelector(".catb").onclick = () => {
+      place2();
+      c.classList.toggle("open");
+    };
+    c.onmouseleave = () => c.classList.remove("open");
+  });
+  $("pal").querySelectorAll("button[data-t]").forEach((b) => b.onclick = () => {
     const t = b.dataset.t;
     tool = DEV[t] ? "add:" + t : t;
     pingSrc = null;
@@ -215,7 +228,7 @@ function panel0() {
   }
   if (sel.k == "d") {
     const d = dv(sel.id), I = DEV[d.type], ls = links.filter((l) => l.a == d.id || l.b == d.id);
-    s.innerHTML = `<h3>${I.e} <input id="rn" value="${esc(d.name)}" maxlength="24" onchange="setName(this.value)" style="width:78%;background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:3px 6px;font-size:15px"></h3><div class="r">${tr(I.n)}${d.ip ? ' · <b style="color:#fff">' + d.ip + "</b>" : ""}</div>${hasWf(d) ? `<div class="bx">${ico("wifi")} Wi-Fi standardı<br><select onchange="setStd(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px;width:100%">${Object.keys(STD).map((k) => `<option value="${k}" ${d.std == k ? "selected" : ""}>${STD[k].n} · ${STD[k].m}</option>`).join("")}</select><br>Kanal: <select onchange="setCh(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => `<option ${d.ch == k ? "selected" : ""}>${k}</option>`).join("")}</select>${conf(d) ? '<div class="er">⚠ Kanal çakışması var (kırmızı çember)</div>' : ""}<br><small>Yakın kanaldaki vericiler birbirine parazit yapar; 1-6-11 idealdir. 802.11ac 5 GHz’dir.</small></div>` : ""}${d.type == "router" ? `<div class="bx"><label><input type="checkbox" ${d.wifi ? "checked" : ""} onchange="wfx(this.checked)"> Bu router’da Wi-Fi var</label></div>` : ""}${false ? `` : ""}<div>${gd(d.type, "d")}</div>${HW(d)}${["pc", "laptop", "phone", "iot"].includes(d.type) ? `<div class="bx">${ico("bug")} ${L("Saldırı", "Attack")}: <select onchange="setAtk(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">${[["", L("Yok", "None")], ["ddos", "Botnet / DDoS"], ["scan", L("Port tarama", "Port scan")], ["arp", L("ARP zehirleme", "ARP spoofing")], ["brute", L("SSH kaba kuvvet", "SSH brute force")]].map(([k, n]) => `<option value="${k}" ${(d.atk || "") == k ? "selected" : ""}>${n}</option>`).join("")}</select>${d.blk ? `<div class="er">${ico("ban")} IP bloklandı (DDoS)</div>` : ""}<br><button onclick="rip()">${ico("refresh")} IP Sıfırla</button></div>` : ""}<div class="bx"><b>${ico("wrench")} Kablolama</b><br>${gd(d.type, "c")}<br><small>Fiber: ${I.f ? "destekler ✔" : "desteklemez ✘"}${I.mx ? " · Maks. port: " + fmt(I.mx) : ""}</small></div>${PT(d)}<div class="r">Bağlantılar: ${ls.length}</div><button onclick="del()">${ico("trash")} Cihazı Sil</button>`;
+    s.innerHTML = `<h3>${I.e} <input id="rn" value="${esc(d.name)}" maxlength="24" onchange="setName(this.value)" style="width:78%;background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:3px 6px;font-size:15px"></h3><div class="r">${tr(I.n)}${d.ip ? ' · <b style="color:#fff">' + d.ip + "</b>" : ""}</div>${hasWf(d) ? `<div class="bx">${ico("wifi")} Wi-Fi standardı<br><select onchange="setStd(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px;width:100%">${Object.keys(STD).map((k) => `<option value="${k}" ${d.std == k ? "selected" : ""}>${STD[k].n} · ${STD[k].m}</option>`).join("")}</select><br>Kanal: <select onchange="setCh(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:5px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => `<option ${d.ch == k ? "selected" : ""}>${k}</option>`).join("")}</select>${conf(d) ? '<div class="er">⚠ Kanal çakışması var (kırmızı çember)</div>' : ""}<br><small>Yakın kanaldaki vericiler birbirine parazit yapar; 1-6-11 idealdir. 802.11ac 5 GHz’dir.</small></div>` : ""}${d.type == "router" ? `<div class="bx"><label><input type="checkbox" ${d.wifi ? "checked" : ""} onchange="wfx(this.checked)"> Bu router’da Wi-Fi var</label></div>` : ""}${false ? `` : ""}<div>${gd(d.type, "d")}</div>${HW(d)}${EU.includes(d.type) ? `<div class="bx">${ico("bug")} ${L("Saldırı", "Attack")}: <select onchange="setAtk(this.value)" style="background:#232c38;color:#fff;border:1px solid #2a3340;border-radius:6px;padding:4px">${[["", L("Yok", "None")], ["ddos", "Botnet / DDoS"], ["scan", L("Port tarama", "Port scan")], ["arp", L("ARP zehirleme", "ARP spoofing")], ["brute", L("SSH kaba kuvvet", "SSH brute force")]].map(([k, n]) => `<option value="${k}" ${(d.atk || "") == k ? "selected" : ""}>${n}</option>`).join("")}</select>${d.blk ? `<div class="er">${ico("ban")} IP bloklandı (DDoS)</div>` : ""}<br><button onclick="rip()">${ico("refresh")} IP Sıfırla</button></div>` : ""}<div class="bx"><b>${ico("wrench")} Kablolama</b><br>${gd(d.type, "c")}<br><small>Fiber: ${I.f ? "destekler ✔" : "desteklemez ✘"}${I.mx ? " · Maks. port: " + fmt(I.mx) : ""}</small></div>${PT(d)}${NET(d)}<div class="r">Bağlantılar: ${ls.length}</div><button onclick="del()">${ico("trash")} Cihazı Sil</button>`;
   } else {
     const l = lk(sel.id);
     if (!l) {
@@ -320,6 +333,7 @@ function draw(n) {
     cx.textAlign = "center";
     cx.fillText(l.stpBlk ? "STP" : l.cable == "wifi" && ok ? Math.round(sig(l) * 100) + "%" + (intf(l) > 0.05 ? "⚠" : "") : ok ? "✔" : "✘", (a.x + b.x) / 2, (a.y + b.y) / 2 - 6);
     if (ok && S.speeds) cx.fillText(fmt(mbps(l)), (a.x + b.x) / 2, (a.y + b.y) / 2 + 8);
+    drawVlan(a, b, l);
     if (S.ports && l.cable != "wifi") {
       cx.fillStyle = "#9fb0c0";
       cx.font = "9px Consolas";
@@ -525,7 +539,7 @@ function tab0(t) {
     for (const k in PP) h += `<h4>${k}</h4>${PP[k]}`;
   }
   ;
-  if (t == "use") h = `<h4>Başlangıç</h4>1) Soldan cihaz seçip tuvale tıklayın.<br>2) Kablo türünü seçip bir cihazdan diğerine sürükleyin.<br>3) ✔ doğru, ✘ yanlış bağlantıdır; yanlış kabloda veri akmaz.<br>4) “Paket Gönder” ile kaynak ve hedefe tıklayın.<br>5) Ulaşmazsa alttaki Debug günlüğü hatayı söyler, hatalı kablo kırmızı yanıp söner.<br>6) Kablo seçip çıkarın/takın/silin. <code>Delete</code> seçileni siler, <code>Esc</code> aracı iptal eder.<h4>IP, alt ağ ve DHCP</h4>Cihazı seçip IP, önek ve ağ geçidini düzenleyin. Farklı alt ağlardaki cihazlar için router gerekir ve iki tarafta da ağ geçidi o router’ın IP’si olmalıdır. Router veya sunucu DHCP sunucusu olabilir; istemcide “DHCP’den IP al”ı işaretleyin (169.254.x.x: DHCP sunucusu bulunamadı).<h4>Saldırılar</h4>Bilgisayar, dizüstü, telefon veya IoT cihazını seçip saldırı türünü belirleyin. <b>Botnet/DDoS:</b> sunuculara sürekli saldırı paketi (kırmızı) gönderir, sunucu çökebilir; firewall paketlerin bir kısmını düşürür, DDoS temizleme sunucusu hepsini atar ve IP’yi bloklar. <b>Port tarama</b> ve <b>SSH kaba kuvvet:</b> firewall tespit edip saldırganı bloklar; yoksa açık portlar bulunur veya sunucu ele geçirilir. <b>ARP zehirleme:</b> aynı ağdaki trafiği dinler; switch’te ARP koruması (DAI) engeller. Bloklanan cihaz sağ panelden IP’sini sıfırlamalıdır.<h4>Görevler</h4>Hazır görevler için Görevler düğmesini kullanın.<h4>Ping, traceroute ve alan adı</h4>Paket listesinden “Ping ×4” veya “Traceroute” seçin; ad kutusuna bir alan adı (örneğin google.com) yazıp kaynak cihaza tıklarsanız ping DNS üzerinden hedefe gider.<h4>Portlar</h4>Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır, kablo çekilince otomatik atanır; dolu cihaza yeni kablo takılmaz. Switch ve OLT port sayısı yan panelden değiştirilir.<h4>Gezinme</h4>Boşluğa sol tık sürükle: gez · Fare tekerleği: yakınlaştır/uzaklaştır.`;
+  if (t == "use") h = `<h4>Başlangıç</h4>1) Soldan cihaz seçip tuvale tıklayın.<br>2) Kablo türünü seçip bir cihazdan diğerine sürükleyin.<br>3) ✔ doğru, ✘ yanlış bağlantıdır; yanlış kabloda veri akmaz.<br>4) “Paket Gönder” ile kaynak ve hedefe tıklayın.<br>5) Ulaşmazsa alttaki Debug günlüğü hatayı söyler, hatalı kablo kırmızı yanıp söner.<br>6) Kablo seçip çıkarın/takın/silin. <code>Delete</code> seçileni siler, <code>Esc</code> aracı iptal eder.<h4>IP, alt ağ ve DHCP</h4>Cihazı seçip IP, önek ve ağ geçidini düzenleyin. Farklı alt ağlardaki cihazlar için router gerekir ve iki tarafta da ağ geçidi o router’ın IP’si olmalıdır. Router veya sunucu DHCP sunucusu olabilir; istemcide “DHCP’den IP al”ı işaretleyin (169.254.x.x: DHCP sunucusu bulunamadı).<h4>Saldırılar</h4>Bilgisayar, dizüstü, telefon veya IoT cihazını seçip saldırı türünü belirleyin. <b>Botnet/DDoS:</b> sunuculara sürekli saldırı paketi (kırmızı) gönderir, sunucu çökebilir; firewall paketlerin bir kısmını düşürür, DDoS temizleme sunucusu hepsini atar ve IP’yi bloklar. <b>Port tarama</b> ve <b>SSH kaba kuvvet:</b> firewall tespit edip saldırganı bloklar; yoksa açık portlar bulunur veya sunucu ele geçirilir. <b>ARP zehirleme:</b> aynı ağdaki trafiği dinler; switch’te ARP koruması (DAI) engeller. Bloklanan cihaz sağ panelden IP’sini sıfırlamalıdır.<h4>Görevler</h4>Hazır görevler için Görevler düğmesini kullanın.<h4>Ping, traceroute ve alan adı</h4>Paket listesinden “Ping ×4” veya “Traceroute” seçin; ad kutusuna bir alan adı (örneğin google.com) yazıp kaynak cihaza tıklarsanız ping DNS üzerinden hedefe gider.<h4>Portlar</h4>Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır, kablo çekilince otomatik atanır; dolu cihaza yeni kablo takılmaz. Switch ve OLT port sayısı yan panelden değiştirilir.<h4>VLAN ve router arayüzleri</h4>Switch’i seçip her porta VLAN veya Trunk atayın; farklı VLAN’lar birbirini görmez. VLAN’lar arası iletişim için router’ı trunk porta bağlayıp her VLAN’a bir alt arayüz (ayrı alt ağ) ekleyin ve bilgisayarların ağ geçidini o arayüzün IP’si yapın.<h4>Gezinme</h4>Boşluğa sol tık sürükle: gez · Fare tekerleği: yakınlaştır/uzaklaştır.`;
   if (t == "ab") h = `<h4>${LEMON} Lime Network Simulator</h4>${L("Sürüm", "Version")} ${APP_VERSION}<br><br>Made by <b>Nomad</b> with Claude AI<br><a href="https://github.com/nomadkm" target="_blank" style="color:#9be21f">https://github.com/nomadkm</a>`;
   if (t == "ts") h = `<p>${L("Tamamlanan", "Completed")}: ${TASKS.filter((x) => done[x.id]).length}/${TASKS.length}</p>` + TASKS.map((x) => `<h4>${ico(done[x.id] ? "ok" : "circle", done[x.id] ? "ic ok" : "ic circle")} ${x.n[lang == "en" ? 1 : 0]}</h4>${x.d[lang == "en" ? 1 : 0]}<br><button onclick="chkTask('${x.id}')">${L("Kontrol Et", "Check")}</button>`).join("");
   if (t == "cfg") h = cfgHtml();

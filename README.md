@@ -45,6 +45,10 @@ Selecting a device opens a side panel with what it does, how to cable it, its ad
 - **Distance matters.** The canvas scale is 1 pixel = 0.25 m. Copper reaches 100 m at most, speed starts to drop after 50 m, and the link fails beyond 100 m. Multimode fiber reaches 300 m.
 - **Real speed** is the lowest of the cable category, the distance and the port speeds of both devices. Computers and laptops have a configurable Ethernet speed (100 Mbps to 10 Gbps).
 
+### VLANs and router interfaces
+
+Each switch port can be assigned to a VLAN or set as a trunk. A router can have a separate IP per port and VLAN sub-interfaces, so it can route between VLANs. Device selection is a categorized flyout menu that opens on hover; devices also include printer, IP camera, NAS, optical splitter and DSLAM.
+
 ### Ports
 
 Each device has a limited number of Eth (copper) and SFP (fiber) ports, for example 1 on a computer, 8/16/24/48 plus 2 SFP on a switch, 5 plus 1 SFP on a router and 4/8/16 PON ports on an OLT. Ports are assigned automatically when you connect a cable and appear in the side panel (and on the cable if you enable port labels). A device with no free port refuses new cables. Smartphones and IoT devices have no cable ports.
@@ -126,6 +130,7 @@ src/
   i18n.js       English/Turkish strings, translation helpers, guide texts
   core.js       Shared state, helpers, undo/redo history
   sim.js        Simulation: links, ports, speed, latency, Wi-Fi, STP, IP/DHCP, attacks, tasks, packets, ping/traceroute
+  net.js        VLANs, router interfaces and path finding
   samples.js    Ready-made sample topologies
   actions.js    Side-panel actions, save/open, PNG export, settings window
   ui.js         Panels, guide, canvas drawing, mouse/keyboard and button handlers
@@ -160,7 +165,7 @@ Troubleshooting:
 
 ## Limitations
 
-This is a teaching tool, not a real network stack. Subnetting and DHCP are simplified: a router has a single IP address (no multiple interfaces or routing tables), and VLANs, NAT and real DNS resolution are not simulated. STP always picks the lowest-numbered switch as root and does not model port roles. Attacks are simplified models. The protocol you pick only labels and colors the packet.
+This is a teaching tool, not a real network stack. Subnetting and DHCP are simplified: there are no static routing tables (routers are assumed to know each other's networks), and NAT and real DNS resolution are not simulated. STP always picks the lowest-numbered switch as root and does not model port roles. Attacks are simplified models. The protocol you pick only labels and colors the packet.
 
 ## Contributing
 

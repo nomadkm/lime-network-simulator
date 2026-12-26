@@ -67,3 +67,14 @@ body.nofx *,body.nofx *::before,body.nofx *::after{animation:none!important;tran
 #tour .tskip{background:none;border:none;color:var(--m);padding:4px 6px}
 select{background:#232c38;color:var(--t);border:1px solid var(--b);border-radius:6px;font:inherit}
 select:hover,input[type=text]:hover{border-color:var(--l)}
+
+/* ---- v1.4.0 flyout palette ---- */
+#app{grid-template-columns:84px 1fr 290px}
+#pal{padding:8px 6px;gap:6px;overflow-x:hidden}
+#pal .catb,#pal .tool{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;font-size:11px;text-align:center}
+#pal .catb .ic,#pal .tool .ic{width:24px;height:24px}
+#pal .catb.act,#pal .cat:hover .catb{border-color:var(--l);background:#2b3645}
+#pal .fly{position:fixed;z-index:20;width:215px;max-height:calc(100vh - 60px);overflow:auto;display:flex;flex-direction:column;gap:5px;padding:10px;background:var(--p);border:1px solid var(--b);border-left:2px solid var(--l);border-radius:0 12px 12px 0;box-shadow:8px 8px 28px #000a;opacity:0;visibility:hidden;transform:translateX(-12px) scale(.96);transform-origin:left top;transition:opacity .18s ease .12s,transform .18s ease .12s,visibility 0s linear .3s}
+#pal .cat:hover .fly,#pal .cat.open .fly{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#pal .fly h4{margin:0 0 4px;color:var(--m);font-size:11px;text-transform:uppercase}
+#pal .fly button{flex-shrink:0;justify-content:flex-start}

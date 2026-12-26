@@ -22,7 +22,17 @@ const CAB = { straight: { n: "Düz (bakır)", c: "#8bc34a", s: 0.2 }, cross: { n
 const STD = { b: { n: "802.11b", r: 300, s: 0.06, v: 11, m: "11 Mbps, 2.4 GHz" }, g: { n: "802.11g", r: 280, s: 0.1, v: 54, m: "54 Mbps, 2.4 GHz" }, n: { n: "802.11n", r: 320, s: 0.2, v: 300, m: "300 Mbps, 2.4/5 GHz" }, ac: { n: "802.11ac", r: 240, s: 0.4, v: 867, m: "867 Mbps, 5 GHz" }, ax: { n: "802.11ax (Wi-Fi 6)", r: 270, s: 0.6, v: 1200, m: "1.2 Gbps+, 2.4/5 GHz" } };
 const CAT = { "5": { n: "Cat5", v: 100, m: 100 }, "5e": { n: "Cat5e", v: 1e3, m: 100 }, "6": { n: "Cat6", v: 1e3, m: 100 }, "6a": { n: "Cat6a", v: 1e4, m: 100 }, mm: { n: "Fiber çok modlu", v: 1e4, m: 300 }, sm: { n: "Fiber tek modlu", v: 1e5, m: 2e4 } };
 const PROTO = { ARP: "IP→MAC çözümler.", ICMP: "Ping; erişilebilirlik testi.", IP: "Adresleme ve yönlendirme.", TCP: "Güvenilir, bağlantı yönelimli taşıma.", UDP: "Hızlı, bağlantısız taşıma.", DHCP: "Otomatik IP dağıtımı.", DNS: "İsim→IP çözümleme.", HTTP: "Web (HTTPS şifreli).", FTP: "Dosya aktarımı.", SSH: "Güvenli uzak yönetim.", Telnet: "Şifresiz uzak yönetim.", SMTP: "E-posta gönderimi.", STP: "Switch döngü engelleme.", VLAN: "Mantıksal ağ ayrımı (802.1Q).", NAT: "Özel→genel IP çevirisi.", OSPF: "Link-state iç yönlendirme.", RIP: "Mesafe-vektör yönlendirme.", BGP: "İnternet ölçeğinde yönlendirme." };
-const GRP = { "Uç Cihazlar": ["pc", "laptop", "phone", "iot"], "Ağ Cihazları": ["switch", "hub", "router", "modem"], "Kablosuz": ["ap", "mesh"], "Sunucular": ["server", "dns"], "Güvenlik": ["firewall", "ddos"], "Servis Sağlayıcı (FTTx)": ["olt", "ont"] };
+const GRP = { "Uç Cihazlar": ["pc", "laptop", "phone", "iot", "printer", "camera"], "Ağ Cihazları": ["switch", "hub", "router", "modem"], "Kablosuz": ["ap", "mesh"], "Sunucular": ["server", "dns", "nas"], "Güvenlik": ["firewall", "ddos"], "Servis Sağlayıcı (FTTx)": ["olt", "splitter", "ont", "dslam"] };
 // [copper (Eth), fiber (SFP)] ports per device; switch and OLT sizes are selectable
 const PORTS = { pc: [1, 0], laptop: [1, 0], server: [2, 1], switch: [8, 2], hub: [8, 0], router: [5, 1], firewall: [4, 1], modem: [1, 1], ap: [1, 0], mesh: [2, 0], dns: [2, 1], ddos: [2, 1], olt: [0, 8], ont: [4, 1], phone: [0, 0], iot: [0, 0] };
 const SITES = ["google.com", "youtube.com", "facebook.com", "wikipedia.org", "amazon.com", "instagram.com", "x.com", "netflix.com", "whatsapp.com", "tiktok.com", "linkedin.com", "reddit.com", "yahoo.com", "microsoft.com", "apple.com", "github.com", "twitch.tv", "spotify.com", "zoom.us", "openai.com"];
+
+// v1.4.0 devices
+Object.assign(DEV, {
+  printer: { n: "Yazıcı", e: "", mx: 1e3, ip: 1, w: 1, dte: 1, f: 0, d: "Ağ üzerinden yazdırma sunar.", c: "Switch ile DÜZ kablo veya Wi-Fi." },
+  camera: { n: "IP Kamera", e: "", mx: 100, ip: 1, w: 1, dte: 1, f: 0, d: "Görüntüyü ağa aktaran kamera. Botnet saldırılarının sık hedefidir.", c: "Switch ile DÜZ kablo veya Wi-Fi." },
+  nas: { n: "NAS", e: "", mx: 2500, ip: 1, dte: 1, f: 0, d: "Ağa bağlı depolama cihazı; dosyaları paylaşır.", c: "Switch ile DÜZ, router ile ÇAPRAZ kablo." },
+  splitter: { n: "Optik Splitter", e: "", mx: 2500, dte: 0, f: 1, fo: 1, d: "PON hattında tek fiberi birçok aboneye bölen pasif cihaz.", c: "OLT → Splitter → ONT, tamamı FİBER." },
+  dslam: { n: "DSLAM", e: "", mx: 100, mxf: 1e4, ip: 1, dte: 1, f: 1, d: "Servis sağlayıcıda abone DSL hatlarını toplar.", c: "Modem ile DÜZ (bakır hat); üst bağlantı FİBER." }
+});
+Object.assign(PORTS, { printer: [1, 0], camera: [1, 0], nas: [2, 0], splitter: [0, 9], dslam: [8, 2] });

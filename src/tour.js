@@ -1,8 +1,8 @@
 // First-run guided tour (spotlight + tooltip cards)
 const TOUR = [
   { t: ["Hoş geldin!", "Welcome!"], d: ["Lime Network Simulator'a hoş geldin. Kısa bir turla nasıl kullanılacağını gösterelim.", "Welcome to Lime Network Simulator. Here is a quick tour of how it works."] },
-  { sel: "#pal", t: ["1. Cihaz ekle", "1. Add devices"], d: ["Soldan bir cihaz seç, sonra tuvale tıkla. Cihaz tıkladığın yere yerleşir.", "Pick a device on the left, then click the canvas. It is placed where you click."] },
-  { sel: '#pal button[data-t="straight"]', t: ["2. Kablo çek", "2. Connect with cables"], d: ["Bir kablo türü seç ve bir cihazdan diğerine sürükle. ✔ doğru, ✘ yanlış bağlantıdır; yanlış bağlantıdan veri akmaz.", "Pick a cable type and drag from one device to another. ✔ is a valid link, ✘ a wrong one; no data flows over a wrong link."] },
+  { sel: "#pal", t: ["1. Cihaz ekle", "1. Add devices"], d: ["Soldaki bir kategorinin üzerine gel, menüden cihazı seç ve tuvale tıkla.", "Hover a category on the left, pick a device from the menu and click the canvas."] },
+  { sel: '#pal .cat[data-c="cable"] .catb', t: ["2. Kablo çek", "2. Connect with cables"], d: ["Bir kablo türü seç ve bir cihazdan diğerine sürükle. ✔ doğru, ✘ yanlış bağlantıdır; yanlış bağlantıdan veri akmaz.", "Pick a cable type and drag from one device to another. ✔ is a valid link, ✘ a wrong one; no data flows over a wrong link."] },
   { sel: "#cw", t: ["Tuval", "The canvas"], d: ["Boş alanda sol ya da sağ tuşla sürükleyerek gez, fare tekerleğiyle yakınlaştır. Cihazları sürükleyerek taşıyabilirsin.", "Drag an empty area with the left or right mouse button to pan, and use the wheel to zoom. Drag devices to move them."] },
   { sel: "#ping", t: ["3. Paket gönder", "3. Send a packet"], d: ["Bu düğmeye bas, sonra önce kaynak, sonra hedef cihaza tıkla. Paketin yolculuğunu izle.", "Press this button, then click the source and then the destination device. Watch the packet travel."] },
   { sel: "#run", t: ["Çalıştır / duraklat", "Run / pause"], d: ["Simülasyonu istediğin an durdurup devam ettirebilirsin.", "Pause and resume the simulation whenever you like."] },

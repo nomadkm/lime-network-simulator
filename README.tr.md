@@ -45,6 +45,10 @@ Bir cihazı seçince sağ panelde ne işe yaradığı, nasıl kablolanacağı, a
 - **Mesafe önemlidir.** Tuvaldeki ölçek 1 piksel = 0,25 metredir. Bakır en fazla 100 metre gider, 50 metreden sonra hız düşmeye başlar, 100 metreyi aşınca bağlantı çalışmaz. Çok modlu fiber 300 metreye kadar gider.
 - **Gerçek hız**, kablo kategorisi, mesafe ve iki cihazın port hızından en düşüğüdür. Bilgisayar ve dizüstünde Ethernet hızı ayarlanabilir (100 Mbps – 10 Gbps).
 
+### VLAN ve router arayüzleri
+
+Her switch portu bir VLAN'a atanabilir veya trunk yapılabilir. Router'ın her portuna ayrı IP ve VLAN alt arayüzleri verilebilir; böylece VLAN'lar arasında yönlendirme yapar. Cihaz seçimi, üzerine gelince açılan kategorili bir menüdür; yazıcı, IP kamera, NAS, optik splitter ve DSLAM cihazları da vardır.
+
 ### Portlar
 
 Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır: örneğin bilgisayarda 1, switch'te 8/16/24/48 artı 2 SFP, router'da 5 artı 1 SFP, OLT'de 4/8/16 PON portu. Kablo çekince portlar otomatik atanır ve yan panelde (port etiketlerini açarsan kablo üzerinde de) görünür. Boş portu kalmayan cihaza yeni kablo takılamaz. Akıllı telefon ve IoT cihazlarının kablo portu yoktur.
@@ -126,6 +130,7 @@ src/
   i18n.js       Türkçe/İngilizce metinler, çeviri yardımcıları, rehber metinleri
   core.js       Ortak durum, yardımcılar, geri al/yinele geçmişi
   sim.js        Simülasyon: bağlantı, port, hız, gecikme, Wi-Fi, STP, IP/DHCP, saldırılar, görevler, paketler, ping/traceroute
+  net.js        VLAN, router arayüzleri ve yol bulma
   samples.js    Hazır örnek topolojiler
   actions.js    Yan panel işlemleri, kaydet/aç, PNG, ayarlar penceresi
   ui.js         Paneller, rehber, tuval çizimi, fare/klavye ve düğme işleyicileri
@@ -160,7 +165,7 @@ Sorun giderme:
 
 ## Sınırlamalar
 
-Bu bir eğitim aracıdır, gerçek bir ağ yığını değildir. Alt ağ ve DHCP basitleştirilmiştir: router tek IP adresine sahiptir (çoklu arayüz ve yönlendirme tablosu yoktur), VLAN, NAT ve gerçek DNS çözümlemesi simüle edilmez. STP her zaman en düşük numaralı switch'i kök seçer ve port rollerini modellemez. Saldırılar basitleştirilmiş modellerdir. Seçtiğin protokol yalnızca paketi etiketler ve renklendirir.
+Bu bir eğitim aracıdır, gerçek bir ağ yığını değildir. Alt ağ ve DHCP basitleştirilmiştir: statik yönlendirme tablosu yoktur (router'ların birbirlerinin ağlarını bildiği varsayılır), NAT ve gerçek DNS çözümlemesi simüle edilmez. STP her zaman en düşük numaralı switch'i kök seçer ve port rollerini modellemez. Saldırılar basitleştirilmiş modellerdir. Seçtiğin protokol yalnızca paketi etiketler ve renklendirir.
 
 ## Katkı ve geri bildirim
 

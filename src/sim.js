@@ -21,7 +21,7 @@ function intf(l) {
   }
   return I;
 }
-const port = (d) => d.eth || DEV[d.type].mx;
+const port = (d, l) => l && l.cable == "fiber" && DEV[d.type].mxf || d.eth || DEV[d.type].mx;
 function dnsSync() {
   for (const s of devs) {
     if (s.type != "server") continue;
@@ -58,7 +58,7 @@ function mbps(l) {
   let v = c.v;
   if (catOf(l) == "6") v = d <= 55 ? 1e4 : 1e3;
   v *= 1 - 0.5 * Math.max(0, (d - c.m / 2) / (c.m / 2));
-  return Math.round(Math.min(v, port(a), port(b)));
+  return Math.round(Math.min(v, port(a, l), port(b, l)));
 }
 const spd = (l) => Math.min(1, Math.max(0.03, 0.012 * Math.sqrt(mbps(l))));
 function newIP() {
@@ -317,54 +317,6 @@ function stp() {
 }
 const has = (t) => devs.some((d) => d.atk == t);
 const ip2n = (ip) => ip.split(".").reduce((a, x) => (a << 8 | +x) >>> 0, 0), mk = (p) => p ? 4294967295 << 32 - p >>> 0 : 0, netOf = (ip, p) => (ip2n(ip) & mk(p || 24)) >>> 0, okIp = (ip) => /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) && ip.split(".").every((x) => +x <= 255);
-function ipCheck(A, B, r) {
-  if (!A.ip || !B.ip) return "";
-  const du = devs.find((d) => d != A && d.ip == A.ip) || devs.find((d) => d != B && d.ip == B.ip);
-  if (du) return L(`IP çakışması: ${du.ip} birden fazla cihazda kullanılıyor.`, `IP conflict: ${du.ip} is used by more than one device.`);
-  for (const X of [A, B]) if (X.ip.startsWith("169.254.")) return L(`${X.name} DHCP’den IP alamadı (APIPA ${X.ip}).`, `${X.name} could not get an IP from DHCP (APIPA ${X.ip}).`);
-  const ra = netOf(A.ip, A.pl) != netOf(B.ip, A.pl), rb = netOf(B.ip, B.pl) != netOf(A.ip, B.pl);
-  if (!ra && !rb) return "";
-  const mm = (A.pl || 24) != (B.pl || 24) ? L(" (Önek uzunlukları farklı: bir taraf diğerini yerel sayıyor; iki tarafta da aynı /öneki kullanın.)", " (Prefix lengths differ: one side treats the other as local; use the same /prefix on both.)") : "";
-  const info0 = L(`Farklı alt ağlar: ${A.name} ${A.ip}/${A.pl || 24}, ${B.name} ${B.ip}/${B.pl || 24}.`, `Different subnets: ${A.name} ${A.ip}/${A.pl || 24}, ${B.name} ${B.ip}/${B.pl || 24}.`);
-  const info = info0 + mm;
-  for (const X of [A, B]) {
-    if (!(X == A ? ra : rb)) continue;
-    if (!X.gw) return info + " " + L(`${X.name} için ağ geçidi (gateway) tanımlı değil.`, `${X.name} has no default gateway.`);
-    const g = devs.find((d) => d.type == "router" && d.ip == X.gw);
-    if (!g) return info + " " + L(`${X.name}: ağ geçidi ${X.gw} hiçbir router’a ait değil.`, `${X.name}: gateway ${X.gw} does not belong to any router.`);
-    if (!r.p.includes(g.id)) return info + " " + L(`Paket ağ geçidi ${g.name} üzerinden geçmiyor; yolu ona bağlayın.`, `The packet does not pass through gateway ${g.name}; connect the path through it.`);
-  }
-  return "";
-}
-function dhcpSync() {
-  for (const c of devs) {
-    if (!c.dhcp) continue;
-    const sv = devs.filter((d) => d.dhsrv && d != c).map((d) => ({ d, r: route(c.id, d.id, 0) })).find((x) => x.r && x.r.p.slice(1, -1).every((id) => dv(id).type != "router"));
-    if (sv) {
-      const S = sv.d;
-      if (c.lease != S.id) {
-        const pre = S.ip.split(".").slice(0, 3).join(".");
-        let ip;
-        do
-          ip = pre + "." + (100 + Math.floor(Math.random() * 100));
-        while (devs.some((d) => d.ip == ip));
-        c.ip = ip;
-        c.pl = S.pl || 24;
-        c.gw = S.type == "router" ? S.ip : "";
-        c.lease = S.id;
-        log(L(`📡 DHCP: ${S.name}, ${c.name} cihazına ${ip}/${c.pl} adresini verdi.`, `📡 DHCP: ${S.name} leased ${ip}/${c.pl} to ${c.name}.`), "ok");
-        if (sel) panel();
-      }
-    } else if (c.lease !== 0) {
-      c.lease = 0;
-      c.ip = "169.254." + (1 + Math.floor(Math.random() * 254)) + "." + (1 + Math.floor(Math.random() * 254));
-      c.pl = 16;
-      c.gw = "";
-      log(L(`📡 DHCP sunucusu bulunamadı: ${c.name} APIPA adresi aldı (${c.ip}).`, `📡 No DHCP server found: ${c.name} got an APIPA address (${c.ip}).`), "er");
-      if (sel) panel();
-    }
-  }
-}
 function attack() {
   for (const d of devs) {
     if (!d.atk || d.atk == "ddos") continue;
@@ -417,30 +369,6 @@ function chkTask(id) {
     log(L("🎉 Görev tamamlandı: ", "🎉 Task completed: ") + t.n[lang == "en" ? 1 : 0], "ok");
   } else log(L("Görev henüz tamamlanmadı: ", "Task not completed yet: ") + t.n[lang == "en" ? 1 : 0], "wr");
   tab("ts");
-}
-function route(s, t, all) {
-  const prev = { [s]: null }, q = [s];
-  while (q.length) {
-    const u = q.shift();
-    if (u == t) break;
-    for (const l of links) {
-      if (!all && (!l.plugged || !chk(l)[0] || l.stpBlk)) continue;
-      const v = l.a == u ? l.b : l.b == u ? l.a : null;
-      if (v !== null && !(v in prev)) {
-        prev[v] = [u, l.id];
-        q.push(v);
-      }
-    }
-  }
-  if (!(t in prev)) return null;
-  const p = [t], ls = [];
-  let c = t;
-  while (prev[c]) {
-    ls.unshift(prev[c][1]);
-    c = prev[c][0];
-    p.unshift(c);
-  }
-  return { p, ls };
 }
 let SID = 0;
 const sess = {};
@@ -520,6 +448,7 @@ function send(s, t) {
     launch(r, proto, A, B, mode);
     return;
   }
+  if (route(s, t, 2)) return log(L("✘ Kablolar doğru ama VLAN engeli var: iki uç farklı VLAN’da. Switch port VLAN’larını, trunk bağlantısını ve router alt arayüzlerini kontrol edin.", "✘ The cables are fine but VLANs block the path: check switch port VLANs, the trunk link and the router sub-interfaces."), "er");
   const f = route(s, t, 1);
   log("✘ Paket hedefe ulaşamıyor. DEBUG:", "er");
   if (!f) {
