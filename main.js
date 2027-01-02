@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 let autoUpdater = null;
@@ -8,6 +8,19 @@ let win = null;
 // Portable sürüm kendini güncelleyemez; yalnızca kurulumlu (Setup) sürüm güncellenir.
 const canUpdate = () => !!autoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE;
 const notify = (s) => { if (win && !win.isDestroyed()) win.webContents.send('update-status', s); };
+
+let pending = null;
+// Sürüm notlarının Markdown metni GitHub'dan alınır.
+async function releaseNotes(version) {
+  if (!/^\d+\.\d+\.\d+$/.test(String(version))) return '';
+  try {
+    const r = await net.fetch('https://api.github.com/repos/nomadkm/lime-network-simulator/releases/tags/v' + version, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'lime-network-simulator' } });
+    return r.ok ? (await r.json()).body || '' : '';
+  } catch (e) { return ''; }
+}
+ipcMain.handle('app:notes', (_e, v) => releaseNotes(v));
+ipcMain.handle('app:pending', () => pending);
+ipcMain.handle('app:install', () => { if (pending) autoUpdater.quitAndInstall(); });
 
 function setupUpdates() {
   if (!canUpdate()) return;
@@ -32,18 +45,13 @@ function setupUpdates() {
     win.setProgressBar(p.percent / 100);
     win.setTitle(baseTitle + (tr ? ' — Güncelleme indiriliyor %' : ' — Downloading update ') + Math.round(p.percent) + (tr ? '' : '%'));
   });
-  autoUpdater.on('update-downloaded', (info) => {
+  autoUpdater.on('update-downloaded', async (info) => {
     win.setProgressBar(-1);
     win.setTitle(baseTitle);
-    notify({ status: 'downloaded', version: info.version });
-    dialog.showMessageBox(win, {
-      type: 'info',
-      buttons: tr ? ['Yeniden başlat', 'Sonra'] : ['Restart', 'Later'],
-      defaultId: 0,
-      title: tr ? 'Güncelleme' : 'Update',
-      message: tr ? `Lime Network Simulator ${info.version} indirildi.` : `Lime Network Simulator ${info.version} has been downloaded.`,
-      detail: tr ? 'Şimdi yeniden başlatıp kurmak ister misiniz?' : 'Restart now to install the update?'
-    }).then((r) => { if (r.response === 0) autoUpdater.quitAndInstall(); });
+    log('İndirildi: ' + info.version);
+    // Pencere uygulamanın içinde gösterilir (sürüm notlarıyla).
+    pending = { status: 'downloaded', version: info.version, notes: (await releaseNotes(info.version)) || String(info.releaseNotes || '') };
+    notify(pending);
   });
   autoUpdater.on('error', (e) => {
     win.setProgressBar(-1);

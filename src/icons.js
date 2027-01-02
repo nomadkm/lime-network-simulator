@@ -22,6 +22,7 @@ const IC = {
   nas: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v13M15 3v13M5 16h14M9 18.5h.01M15 18.5h.01"/>',
   splitter: '<path d="M3 12h7M10 12l10-7M10 12h11M10 12l10 7"/><circle cx="10" cy="12" r="2"/>',
   dslam: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8v8M11 8v8M15 8v8M18 8v.01M18 12v.01"/>',
+  hgw: '<path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5"/><path d="M9 14a4.5 4.5 0 0 1 6 0"/><path d="M12 17h.01"/>',
   // cables and tools
   straight: '<path d="M5 12h14"/><circle cx="4" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/>',
   cross: '<path d="M3 7h5c4 0 4 10 8 10h5M3 17h5c4 0 4-10 8-10h5"/>',

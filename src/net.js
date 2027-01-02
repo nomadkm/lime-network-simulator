@@ -13,7 +13,7 @@ function route(s, t, mode) {
   const start = { n: s, v: 0, w: 0, prev: null }, q = [start], seen = new Set([s + "|0|"]);
   while (q.length) {
     const u = q.shift(), U = dv(u.n);
-    if (u.n == t && (mode || U.type == "router" || !u.v)) return buildPath(u);
+    if (u.n == t && (mode || isR(U) || !u.v)) return buildPath(u);
     if (u.n == t) continue;
     for (const l of links) {
       if (mode != 1 && (!l.plugged || !chk(l)[0] || l.stpBlk)) continue;
@@ -27,7 +27,7 @@ function route(s, t, mode) {
           if (m == "T") outs = [{ v: u.w == 1 ? 0 : u.w, out: null }];
           else if (m != u.w) continue;
           else outs = [{ v: 0, out: null }];
-        } else if (U.type == "router") {
+        } else if (isR(U)) {
           const port = portOf(U, l), base = ifAt(U, port, 0);
           outs = [{ v: 0, out: base }];
           for (const k in U.ifs || {}) {
@@ -35,7 +35,7 @@ function route(s, t, mode) {
             if (p == port && v) outs.push({ v: +v, out: ifAt(U, port, +v) });
           }
         }
-      } else if (U.type == "router") outs = [{ v: 0, out: mainIf(U) }];
+      } else if (isR(U)) outs = [{ v: 0, out: mainIf(U) }];
       for (const o of outs) {
         const next = { n: vid, v: o.v, w: 0, prev: u, l: l.id, out: o.out };
         if (!mode) {
@@ -43,11 +43,11 @@ function route(s, t, mode) {
             const m = vmode(V, l);
             if (o.v && m != "T" && m != o.v) continue;
             next.w = o.v || (m == "T" ? 1 : m);
-          } else if (V.type == "router") {
+          } else if (isR(V)) {
             next.in = ifAt(V, portOf(V, l), o.v);
             if (!next.in) continue;
           }
-        } else if (V.type == "router") next.in = mainIf(V);
+        } else if (isR(V)) next.in = mainIf(V);
         const key = vid + "|" + (V.type == "switch" ? next.w : next.v) + "|" + (next.in ? next.in.key : "");
         if (seen.has(key)) continue;
         seen.add(key);
@@ -62,13 +62,13 @@ function buildPath(end) {
   for (let c = end; c; c = c.prev) chain.unshift(c);
   const hops = [];
   chain.forEach((c, i) => {
-    if (dv(c.n).type == "router") hops.push({ i, id: c.n, in: c.in, out: chain[i + 1] && chain[i + 1].out });
+    if (isR(dv(c.n))) hops.push({ i, id: c.n, in: c.in, out: chain[i + 1] && chain[i + 1].out });
   });
   return { p: chain.map((c) => c.n), ls: chain.slice(1).map((c) => c.l), hops };
 }
 function ipCheck(A, B, r) {
   const hops = r.hops || [], mid = hops.filter((h) => h.i > 0 && h.i < r.p.length - 1);
-  const end = (X, h) => X.type == "router" && h ? { ...X, ip: h.ip, pl: h.pl } : X;
+  const end = (X, h) => isR(X) && h ? { ...X, ip: h.ip, pl: h.pl } : X;
   const a = end(A, hops[0] && hops[0].i == 0 && hops[0].out), b = end(B, hops.length && hops[hops.length - 1].i == r.p.length - 1 && hops[hops.length - 1].in);
   if (!a.ip || !b.ip) return "";
   const du = [[A, a], [B, b]].map(([X, x]) => devs.find((d) => d != X && d.ip == x.ip)).find(Boolean);
@@ -81,7 +81,7 @@ function ipCheck(A, B, r) {
   }
   const info = L(`Farklı alt ağlar: ${a.name} ${a.ip}/${a.pl || 24}, ${b.name} ${b.ip}/${b.pl || 24}.`, `Different subnets: ${a.name} ${a.ip}/${a.pl || 24}, ${b.name} ${b.ip}/${b.pl || 24}.`);
   for (const [X, rem, f] of [[a, ra, mid[0] && mid[0].in], [b, rb, mid.length && mid[mid.length - 1].out]]) {
-    if (!rem || X.type == "router") continue;
+    if (!rem || isR(X)) continue;
     if (!X.gw) return info + " " + L(`${X.name} için ağ geçidi (gateway) tanımlı değil.`, `${X.name} has no default gateway.`);
     if (!f) return info + " " + L("Yolda router yok; paket ağ geçidine ulaşamıyor.", "There is no router on the path; the packet cannot reach the gateway.");
     if (f.ip != X.gw) return info + " " + L(`${X.name}: ağ geçidi ${X.gw}, ama bağlı router arayüzü ${f.ip}.`, `${X.name}: gateway is ${X.gw}, but the connected router interface is ${f.ip}.`);
@@ -92,14 +92,14 @@ function ipCheck(A, B, r) {
 function dhcpSync() {
   for (const c of devs) {
     if (!c.dhcp) continue;
-    const sv = devs.filter((d) => d.dhsrv && d != c).map((d) => ({ d, r: route(c.id, d.id, 0) })).find((x) => x.r && x.r.p.slice(1, -1).every((id) => dv(id).type != "router"));
+    const sv = devs.filter((d) => d.dhsrv && d != c).map((d) => ({ d, r: route(c.id, d.id, 0) })).find((x) => x.r && x.r.p.slice(1, -1).every((id) => !isR(dv(id))));
     if (sv) {
-      const S2 = sv.d, h = S2.type == "router" ? sv.r.hops[sv.r.hops.length - 1].in : S2, pre = h.ip.split(".").slice(0, 3).join(".");
+      const S2 = sv.d, h = isR(S2) ? sv.r.hops[sv.r.hops.length - 1].in : S2, pre = h.ip.split(".").slice(0, 3).join(".");
       if (c.lease != S2.id || c.leaseNet != pre) {
         let ip;
         do ip = pre + "." + (100 + Math.floor(Math.random() * 100));
         while (devs.some((d) => d.ip == ip));
-        Object.assign(c, { ip, pl: h.pl || 24, gw: S2.type == "router" ? h.ip : "", lease: S2.id, leaseNet: pre });
+        Object.assign(c, { ip, pl: h.pl || 24, gw: isR(S2) ? h.ip : "", lease: S2.id, leaseNet: pre });
         log(L(`DHCP: ${S2.name}, ${c.name} cihazına ${ip}/${c.pl} adresini verdi.`, `DHCP: ${S2.name} leased ${ip}/${c.pl} to ${c.name}.`), "ok");
         if (sel) panel();
       }
@@ -119,23 +119,23 @@ function NET(d) {
   const other = (l) => dv(l.a == d.id ? l.b : l.a).name;
   if (d.type == "switch") {
     if (!ls.length) return "";
-    return `<div class="bx">${ico("layers")} <b>${L("VLAN ayarları", "VLAN settings")}</b><br>` + ls.map((l) => `${pLbl(portOf(d, l))} → ${esc(other(l))}: <select ${INP} onchange="setVlan('${portOf(d, l)}',this.value)">${opts([...VLANS.map((v) => [v, "VLAN " + v]), ["T", "Trunk"]], vmode(d, l))}</select>`).join("<br>") + "</div>";
+    return `<div class="bx">${ico("layers")} <b>${L("VLAN ayarları", "VLAN settings")}</b><br>` + ls.map((l) => `${pLbl(portOf(d, l), d)} → ${esc(other(l))}: <select ${INP} onchange="setVlan('${portOf(d, l)}',this.value)">${opts([...VLANS.map((v) => [v, "VLAN " + v]), ["T", "Trunk"]], vmode(d, l))}</select>`).join("<br>") + "</div>";
   }
-  if (d.type != "router" || !ls.length) return "";
+  if (!isR(d) || !ls.length) return "";
   const row = (key, label) => {
     const c = d.ifs && d.ifs[key];
     return `${label}<br><input ${INP} size="13" placeholder="${d.ip}" value="${c ? esc(c.ip) : ""}" onchange="setIf('${key}',this.value)"> /<select ${INP} onchange="setIfPl('${key}',this.value)">${opts([16, 24, 25, 26, 28, 30].map((p) => [p, p]), c && c.pl || 24)}</select><br>`;
   };
   return `<div class="bx">${ico("router")} <b>${L("Arayüzler", "Interfaces")}</b><br><small>${L("Boş bırakılan port router’ın ana IP’sini kullanır.", "An empty port uses the router’s main IP.")}</small><br>` + ls.map((l) => {
     const p = portOf(d, l), subs = Object.keys(d.ifs || {}).filter((k) => k.startsWith(p + "."));
-    return row(p, `<b>${pLbl(p)}</b> → ${esc(other(l))}`) + subs.map((k) => row(k, `${pLbl(p)}.${k.split(".")[1]} (VLAN ${k.split(".")[1]})`)).join("") + `<select ${INP} onchange="addSub('${p}',this.value)"><option value="">+ ${L("VLAN alt arayüzü", "VLAN sub-interface")}</option>${VLANS.slice(1).map((v) => `<option value="${v}">VLAN ${v}</option>`).join("")}</select>`;
+    return row(p, `<b>${pLbl(p, d)}</b> → ${esc(other(l))}`) + subs.map((k) => row(k, `${pLbl(p, d)}.${k.split(".")[1]} (VLAN ${k.split(".")[1]})`)).join("") + `<select ${INP} onchange="addSub('${p}',this.value)"><option value="">+ ${L("VLAN alt arayüzü", "VLAN sub-interface")}</option>${VLANS.slice(1).map((v) => `<option value="${v}">VLAN ${v}</option>`).join("")}</select>`;
   }).join("<br>") + "</div>";
 }
 function setVlan(p, v) {
   const d = dv(sel.id);
   snap();
   d.pv = { ...d.pv, [p]: v == "T" ? "T" : +v };
-  log(`${d.name} ${pLbl(p)}: ${v == "T" ? "Trunk" : "VLAN " + v}`, "wr");
+  log(`${d.name} ${pLbl(p, d)}: ${v == "T" ? "Trunk" : "VLAN " + v}`, "wr");
   panel();
 }
 function setIf(key, ip) {

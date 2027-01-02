@@ -78,3 +78,14 @@ select:hover,input[type=text]:hover{border-color:var(--l)}
 #pal .cat:hover .fly,#pal .cat.open .fly{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #pal .fly h4{margin:0 0 4px;color:var(--m);font-size:11px;text-transform:uppercase}
 #pal .fly button{flex-shrink:0;justify-content:flex-start}
+/* ---- v1.4.1 update window ---- */
+#upd{position:fixed;inset:0;background:#000b;z-index:80;display:flex;align-items:center;justify-content:center;animation:fadein .2s}
+#upd .upc{width:560px;max-width:92%;max-height:80%;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--l);border-radius:12px;animation:popin .25s}
+#upd h3{margin:0;padding:14px 18px;color:var(--l);border-bottom:1px solid var(--b)}
+#upd .upn{overflow:auto;padding:6px 18px;line-height:1.55}
+#upd h4{margin:12px 0 4px;color:var(--l)}
+#upd ul{margin:4px 0;padding-left:20px}
+#upd a{color:var(--l)}
+#upd code{background:#10151b;padding:1px 5px;border-radius:4px}
+#upd blockquote{margin:8px 0;padding:2px 12px;border-left:3px solid var(--l);color:var(--m)}
+#upd .upb{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--b)}

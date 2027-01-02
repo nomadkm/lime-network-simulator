@@ -28,7 +28,7 @@ The project starts empty. You build everything yourself, or load one of the read
 Devices are grouped by category in the left palette:
 
 - **End devices:** computer, laptop, smartphone, IoT device
-- **Network devices:** switch, hub, router, modem
+- **Network devices:** switch, hub, router, Home Gateway, modem
 - **Wireless:** access point, mesh Wi-Fi node
 - **Servers:** server, DNS server
 - **Security:** firewall, DDoS scrubber
@@ -49,15 +49,19 @@ Selecting a device opens a side panel with what it does, how to cable it, its ad
 
 Each switch port can be assigned to a VLAN or set as a trunk. A router can have a separate IP per port and VLAN sub-interfaces, so it can route between VLANs. Device selection is a categorized flyout menu that opens on hover; devices also include printer, IP camera, NAS, optical splitter and DSLAM.
 
+### Firewall, multi-selection and updates
+
+A firewall filters forwarded traffic with ordered allow/deny rules (protocol, source, destination) and a default policy; replies pass. Select several devices with `Shift`+drag or `Shift`+click to move, copy (`Ctrl+C`/`Ctrl+V`), duplicate (`Ctrl+D`) or delete them. PNG export covers the whole topology, and the update window shows the release notes.
+
 ### Ports
 
-Each device has a limited number of Eth (copper) and SFP (fiber) ports, for example 1 on a computer, 8/16/24/48 plus 2 SFP on a switch, 5 plus 1 SFP on a router and 4/8/16 PON ports on an OLT. Ports are assigned automatically when you connect a cable and appear in the side panel (and on the cable if you enable port labels). A device with no free port refuses new cables. Smartphones and IoT devices have no cable ports.
+Each device has a limited number of Eth (copper) and SFP (fiber) ports, for example 1 on a computer, 8/16/24/48 plus 2 SFP on a switch, 5 plus 1 SFP on a router and 4/8/16 PON ports on an OLT. Port counts of network devices are selectable (ONT/OLT use PON, splitters SC/APC). Ports are assigned automatically when you connect a cable and appear in the side panel (and on the cable if you enable port labels). A device with no free port refuses new cables. Smartphones and IoT devices have no cable ports.
 
 ### Wi-Fi
 
 - Standards 802.11b, g, n, ac and ax with different range, speed and band. Signal fades with distance and the link fails out of range.
 - **Channel interference:** transmitters on close channels in the same band with overlapping range disturb each other (shown with red circles) and reduce speed. Choosing far-apart channels such as 1, 6 and 11 fixes it.
-- Routers have Wi-Fi only if you enable it. Mesh nodes can link to each other wirelessly and do not interfere with each other. Clients can choose their own Wi-Fi version.
+- The Home Gateway always has Wi-Fi; routers have none. Mesh nodes can link to each other wirelessly and do not interfere with each other. Clients can choose their own Wi-Fi version.
 
 ### Addressing, DHCP and DNS
 
@@ -136,6 +140,8 @@ src/
   ui.js         Panels, guide, canvas drawing, mouse/keyboard and button handlers
   extras.js     Small extras
   tour.js       First-run guided tour
+  advanced.js   Firewall rules, multi-selection, PNG export
+  updates.js    Update window and release notes
   app.js        Startup
 ```
 

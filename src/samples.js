@@ -9,10 +9,9 @@ const SAMPLES = [
   {
     id: "home",
     n: ["Ev Ağı (FTTx)", "Home Network (FTTx)"],
-    d: ["OLT → ONT → Wi-Fi’li router; bir switch, DHCP ve Wi-Fi istemcileri.", "OLT → ONT → router with Wi-Fi; a switch, DHCP and Wi-Fi clients."],
+    d: ["OLT → ONT → Home Gateway; bir switch, DHCP ve Wi-Fi istemcileri.", "OLT → ONT → Home Gateway; a switch, DHCP and Wi-Fi clients."],
     build() {
-      const olt = mkd("olt", 60, 220), ont = mkd("ont", 240, 220), rt = mkd("router", 420, 220), sw = mkd("switch", 420, 380), pc = mkd("pc", 320, 520), pc2 = mkd("pc", 520, 520), lap = mkd("laptop", 540, 120), ph = mkd("phone", 610, 230), iot = mkd("iot", 550, 330);
-      rt.wifi = 1;
+      const olt = mkd("olt", 60, 220), ont = mkd("ont", 240, 220), rt = mkd("hgw", 420, 220), sw = mkd("switch", 420, 380), pc = mkd("pc", 320, 520), pc2 = mkd("pc", 520, 520), lap = mkd("laptop", 540, 120), ph = mkd("phone", 610, 230), iot = mkd("iot", 550, 330);
       rt.dhsrv = 1;
       for (const d of [pc, pc2, lap, ph, iot]) d.dhcp = 1;
       mkl(olt, ont, "fiber");
@@ -30,7 +29,7 @@ const SAMPLES = [
     n: ["Küçük Ofis", "Small Office"],
     d: ["Modem, firewall, router, iki switch, sunucu + DNS, access point ve istemciler.", "Modem, firewall, router, two switches, server + DNS, access point and clients."],
     build() {
-      const mo = mkd("modem", 60, 260), fw = mkd("firewall", 220, 260), rt = mkd("router", 380, 260), s1 = mkd("switch", 380, 400), s2 = mkd("switch", 580, 400), p1 = mkd("pc", 300, 540), p2 = mkd("pc", 440, 540), p3 = mkd("pc", 580, 540), sv = mkd("server", 700, 300), dn = mkd("dns", 840, 300), ap = mkd("ap", 720, 470), lap = mkd("laptop", 800, 520), ph = mkd("phone", 800, 440);
+      const mo = mkd("modem", 60, 260), fw = mkd("firewall", 220, 260), rt = mkd("router", 380, 260), s1 = mkd("switch", 380, 400), s2 = mkd("switch", 580, 400), p1 = mkd("pc", 300, 540), p2 = mkd("pc", 440, 540), p3 = mkd("pc", 580, 540), sv = mkd("server", 700, 300), dn = mkd("dns", 840, 300), ap = mkd("ap", 720, 470), lap = mkd("laptop", 860, 570), ph = mkd("phone", 870, 430);
       rt.dhsrv = 1;
       for (const d of [p1, p2, p3, lap, ph]) d.dhcp = 1;
       mkl(mo, fw, "straight");
@@ -64,9 +63,9 @@ const SAMPLES = [
   {
     id: "mesh",
     n: ["Mesh Wi-Fi Ev", "Mesh Wi-Fi Home"],
-    d: ["Router + iki mesh düğümü (kablosuz backhaul) ve Wi-Fi istemcileri.", "A router plus two mesh nodes (wireless backhaul) and Wi-Fi clients."],
+    d: ["Home Gateway + iki mesh düğümü (kablosuz backhaul) ve Wi-Fi istemcileri.", "A Home Gateway plus two mesh nodes (wireless backhaul) and Wi-Fi clients."],
     build() {
-      const rt = mkd("router", 120, 280), m1 = mkd("mesh", 330, 280), m2 = mkd("mesh", 470, 280), ph = mkd("phone", 360, 170), lap = mkd("laptop", 520, 400), iot = mkd("iot", 600, 220);
+      const rt = mkd("hgw", 120, 280), m1 = mkd("mesh", 330, 280), m2 = mkd("mesh", 470, 280), ph = mkd("phone", 360, 170), lap = mkd("laptop", 520, 400), iot = mkd("iot", 600, 220);
       rt.dhsrv = 1;
       for (const d of [ph, lap, iot]) d.dhcp = 1;
       mkl(rt, m1, "straight");

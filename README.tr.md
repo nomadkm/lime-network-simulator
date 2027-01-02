@@ -28,7 +28,7 @@ Proje boş açılır. Her şeyi kendin kurarsın ya da hazır örneklerden birin
 Cihazlar sol panelde kategorilere ayrılmıştır:
 
 - **Uç cihazlar:** bilgisayar, dizüstü, akıllı telefon, IoT cihazı
-- **Ağ cihazları:** switch, hub, router, modem
+- **Ağ cihazları:** switch, hub, router, Home Gateway, modem
 - **Kablosuz:** access point, mesh Wi-Fi düğümü
 - **Sunucular:** sunucu, DNS sunucusu
 - **Güvenlik:** firewall, DDoS temizleme sunucusu
@@ -49,15 +49,19 @@ Bir cihazı seçince sağ panelde ne işe yaradığı, nasıl kablolanacağı, a
 
 Her switch portu bir VLAN'a atanabilir veya trunk yapılabilir. Router'ın her portuna ayrı IP ve VLAN alt arayüzleri verilebilir; böylece VLAN'lar arasında yönlendirme yapar. Cihaz seçimi, üzerine gelince açılan kategorili bir menüdür; yazıcı, IP kamera, NAS, optik splitter ve DSLAM cihazları da vardır.
 
+### Firewall, çoklu seçim ve güncelleme
+
+Firewall, üzerinden geçen trafiği sıralı izin/engel kurallarıyla (protokol, kaynak, hedef) ve varsayılan politikayla süzer; yanıtlar geçer. `Shift`+sürükle veya `Shift`+tıkla ile birden fazla cihaz seçip taşıyabilir, kopyalayabilir (`Ctrl+C`/`Ctrl+V`), çoğaltabilir (`Ctrl+D`) veya silebilirsin. PNG kaydetme topolojinin tamamını kapsar, güncelleme penceresi sürüm notlarını gösterir.
+
 ### Portlar
 
-Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır: örneğin bilgisayarda 1, switch'te 8/16/24/48 artı 2 SFP, router'da 5 artı 1 SFP, OLT'de 4/8/16 PON portu. Kablo çekince portlar otomatik atanır ve yan panelde (port etiketlerini açarsan kablo üzerinde de) görünür. Boş portu kalmayan cihaza yeni kablo takılamaz. Akıllı telefon ve IoT cihazlarının kablo portu yoktur.
+Her cihazın sınırlı sayıda Eth (bakır) ve SFP (fiber) portu vardır: örneğin bilgisayarda 1, switch'te 8/16/24/48 artı 2 SFP, router'da 5 artı 1 SFP, OLT'de 4/8/16 PON portu. Ağ cihazlarının port sayısı seçilebilir (ONT/OLT PON, splitter SC/APC kullanır). Kablo çekince portlar otomatik atanır ve yan panelde (port etiketlerini açarsan kablo üzerinde de) görünür. Boş portu kalmayan cihaza yeni kablo takılamaz. Akıllı telefon ve IoT cihazlarının kablo portu yoktur.
 
 ### Wi-Fi
 
 - 802.11b, g, n, ac ve ax standartları; her birinin menzili, hızı ve bandı farklıdır. Sinyal mesafeyle azalır, menzil dışında bağlantı kurulmaz.
 - **Kanal çakışması:** aynı bantta kanalı yakın ve menzili kesişen vericiler birbirine parazit yapar (kırmızı çemberlerle gösterilir) ve hızı düşürür. 1, 6 ve 11 gibi birbirinden uzak kanallar seçmek çözer.
-- Router'da Wi-Fi yalnızca sen açarsan olur. Mesh düğümleri birbirine kablosuz bağlanabilir ve kendi aralarında çakışmaz. İstemciler kendi Wi-Fi sürümlerini seçebilir.
+- Home Gateway'de Wi-Fi her zaman açıktır; router'larda Wi-Fi yoktur. Mesh düğümleri birbirine kablosuz bağlanabilir ve kendi aralarında çakışmaz. İstemciler kendi Wi-Fi sürümlerini seçebilir.
 
 ### Adresleme, DHCP ve DNS
 
@@ -136,6 +140,8 @@ src/
   ui.js         Paneller, rehber, tuval çizimi, fare/klavye ve düğme işleyicileri
   extras.js     Küçük ekstralar
   tour.js       İlk açılış turu
+  advanced.js   Firewall kuralları, çoklu seçim, PNG kaydetme
+  updates.js    Güncelleme penceresi ve sürüm notları
   app.js        Başlangıç
 ```
 

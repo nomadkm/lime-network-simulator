@@ -182,7 +182,7 @@ function ct(k) {
         const q = freeP(X, kd);
         if (!q) {
           links = bak;
-          log(L(`✘ ${X.name}: boş ${kd == "f" ? "fiber (SFP)" : "bakır (Eth)"} port yok; tür değiştirilemedi.`, `✘ ${X.name}: no free ${kd == "f" ? "fiber (SFP)" : "copper (Eth)"} port; type not changed.`), "er");
+          log(L(`✘ ${X.name}: boş ${kd == "f" ? "fiber (" + fName(X) + ")" : "bakır (Eth)"} port yok; tür değiştirilemedi.`, `✘ ${X.name}: no free ${kd == "f" ? "fiber (" + fName(X) + ")" : "copper (Eth)"} port; type not changed.`), "er");
           return;
         }
         np[key] = q;
@@ -214,15 +214,16 @@ function setName(v) {
   log(L(`Cihaz yeniden adlandırıldı: ${v}`, `Device renamed: ${v}`), "wr");
   panel();
 }
-function setSz(v) {
-  const d = dv(sel.id), n = +v, k = d.type == "olt" ? "f" : "e", u = Math.max(0, ...usedP(d, k));
+function setPorts(i, v) {
+  const d = dv(sel.id), n = +v, k = i ? "f" : "e", u = Math.max(0, ...usedP(d, k));
+  const what = i ? fName(d) : "Ethernet";
   if (u > n) {
-    log(L(`✘ ${d.name}: ${u}. port kullanımda, ${n} porta düşürülemez.`, `✘ ${d.name}: port ${u} is in use; cannot shrink to ${n} ports.`), "er");
+    log(L(`✘ ${d.name}: ${u}. ${what} portu kullanımda, ${n} porta düşürülemez.`, `✘ ${d.name}: ${what} port ${u} is in use; cannot shrink to ${n} ports.`), "er");
     return panel();
   }
   snap();
-  d.sz = n;
-  log(L(`${d.name}: ${n} port.`, `${d.name}: ${n} ports.`), "wr");
+  d[i ? "nf" : "ne"] = n;
+  log(L(`${d.name}: ${n} ${what} portu.`, `${d.name}: ${n} ${what} ports.`), "wr");
   panel();
 }
 function exportPng() {

@@ -5,7 +5,7 @@ function sig(l) {
   const a = dv(l.a), b = dv(l.b);
   return 1 - Math.hypot(a.x - b.x, a.y - b.y) / STD[apOf(l).std || "n"].r;
 }
-const hasWf = (d) => DEV[d.type].wf && (d.type != "router" || d.wifi);
+const hasWf = (d) => !!DEV[d.type].wf;
 const band = (d) => d.std == "ac" ? 5 : 2.4;
 function conf(d) {
   return devs.some((o) => o != d && hasWf(o) && band(o) == band(d) && !(o.type == "mesh" && d.type == "mesh") && Math.abs(o.ch - d.ch) < 5 && Math.hypot(o.x - d.x, o.y - d.y) < STD[o.std || "n"].r + STD[d.std || "n"].r);
@@ -78,7 +78,7 @@ function chk(l) {
   }
   if (l.cable == "wifi") {
     const ap = hasWf(a) ? a : b, cl = ap == a ? b : a;
-    if (!hasWf(ap) || !DEV[cl.type].w) return [0, "Wi-Fi yalnızca Wi-Fi vericisi (Access Point, Router, Modem) ile kablosuz destekli cihaz (dizüstü, telefon, IoT) arasında kurulur."];
+    if (!hasWf(ap) || !DEV[cl.type].w) return [0, "Wi-Fi yalnızca Wi-Fi vericisi (Access Point, Home Gateway, Modem) ile kablosuz destekli cihaz (dizüstü, telefon, IoT) arasında kurulur."];
     if (sig(l) <= 0) return [0, `${cl.name}, ${ap.name} (${STD[ap.std || "n"].n}) menzili dışında; cihazı yaklaştırın veya daha uzun menzilli standart seçin.`];
     return [1, ""];
   }
@@ -95,19 +95,23 @@ function chk(l) {
     if (!A.f || !B.f) return [0, `Fiber: ${!A.f ? a.name : b.name} fiber portu desteklemiyor.`];
     return [1, ""];
   }
-  if (l.cable == "straight" && A.dte == B.dte) return [0, `Aynı tür cihazlar (${a.name}–${b.name}) arasında DÜZ kablo çalışmaz; ÇAPRAZ gerekir.`];
-  if (l.cable == "cross" && A.dte != B.dte) return [0, `Farklı tür cihazlar (${a.name}–${b.name}) arasında ÇAPRAZ kablo çalışmaz; DÜZ gerekir.`];
+  if (l.cable == "straight" && !A.auto && !B.auto && A.dte == B.dte) return [0, `Aynı tür cihazlar (${a.name}–${b.name}) arasında DÜZ kablo çalışmaz; ÇAPRAZ gerekir.`];
+  if (l.cable == "cross" && !A.auto && !B.auto && A.dte != B.dte) return [0, `Farklı tür cihazlar (${a.name}–${b.name}) arasında ÇAPRAZ kablo çalışmaz; DÜZ gerekir.`];
   return [1, ""];
 }
 function name(t) {
   return tr(DEV[t].n) + (devs.filter((d) => d.type == t).length + 1);
 }
 function newDev(t, x, y) {
-  return { id: nid++, born: performance.now(), type: t, x, y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null };
+  return { id: nid++, dhsrv: t == "hgw" ? 1 : 0, born: performance.now(), type: t, x, y, name: name(t), ip: DEV[t].ip ? newIP() : null, std: DEV[t].wf ? t == "mesh" ? "ax" : "n" : null, ch: DEV[t].wf ? [1, 6, 11][Math.floor(Math.random() * 3)] : null };
 }
 // ---- ports
-const portCnt = (d) => d.type == "switch" ? [d.sz || 8, 2] : d.type == "olt" ? [0, d.sz || 8] : PORTS[d.type] || [0, 0];
-const pLbl = (p) => p ? (p[0] == "f" ? "SFP" : "Eth") + p.slice(1) : "—";
+const portCnt = (d) => {
+  const b = PORTS[d.type] || [0, 0];
+  return [d.ne ?? (d.type == "switch" && d.sz || b[0]), d.nf ?? (d.type == "olt" && d.sz || b[1])];
+};
+const fName = (d) => d && (d.type == "olt" || d.type == "ont") ? "PON" : d && d.type == "splitter" ? "SC/APC" : "SFP";
+const pLbl = (p, d) => p ? (p[0] == "f" ? fName(d) + (fName(d) == "SC/APC" ? " " : "") : "Eth") + p.slice(1) : "—";
 function usedP(d, k) {
   const s = new Set();
   for (const l of links) {
@@ -131,7 +135,7 @@ function addLink(a, b, cable, cat) {
       const n = portCnt(X)[k == "e" ? 0 : 1];
       if (n > 0) {
         const p = freeP(X, k);
-        if (!p) return { err: L(`${X.name}: boş ${k == "f" ? "fiber (SFP)" : "bakır (Eth)"} port kalmadı (${n}/${n} dolu).`, `${X.name}: no free ${k == "f" ? "fiber (SFP)" : "copper (Eth)"} port left (${n}/${n} used).`) };
+        if (!p) return { err: L(`${X.name}: boş ${k == "f" ? "fiber (" + fName(X) + ")" : "bakır (Eth)"} port kalmadı (${n}/${n} dolu).`, `${X.name}: no free ${k == "f" ? "fiber (" + fName(X) + ")" : "copper (Eth)"} port left (${n}/${n} used).`) };
         l[key] = p;
       }
     }
@@ -140,6 +144,12 @@ function addLink(a, b, cable, cat) {
   return { l };
 }
 function normPorts() {
+  // older files: a Wi-Fi router becomes a Home Gateway
+  for (const d of devs) if (d.type == "router" && d.wifi && !links.some((l) => l.cable == "fiber" && (l.a == d.id || l.b == d.id))) {
+    if (/^Router\d+$/.test(d.name)) d.name = name("hgw");
+    d.type = "hgw";
+    delete d.wifi;
+  }
   for (const l of links) {
     if (l.cable == "wifi") continue;
     const k = l.cable == "fiber" ? "f" : "e";
@@ -320,11 +330,11 @@ const ip2n = (ip) => ip.split(".").reduce((a, x) => (a << 8 | +x) >>> 0, 0), mk 
 function attack() {
   for (const d of devs) {
     if (!d.atk || d.atk == "ddos") continue;
-    const tg = devs.filter((x) => x != d && x.ip && (d.atk == "arp" ? x.type != "router" : x.type == "server")), t = tg[Math.floor(Math.random() * tg.length)];
+    const tg = devs.filter((x) => x != d && x.ip && (d.atk == "arp" ? !isR(x) : x.type == "server")), t = tg[Math.floor(Math.random() * tg.length)];
     if (!t) continue;
     const r = route(d.id, t.id, 0);
     if (!r) continue;
-    if (d.atk == "arp" && !r.p.slice(1, -1).every((id) => dv(id).type != "router")) continue;
+    if (d.atk == "arp" && !r.p.slice(1, -1).every((id) => !isR(dv(id)))) continue;
     pk.push({ p: r.p, l: r.ls, i: 0, t: 0, w: 0, proto: d.atk == "scan" ? "SCAN" : d.atk == "arp" ? "ARP-SPOOF" : "SSH-BRUTE", rep: 0, flood: 1, atk: d.atk });
   }
 }
@@ -339,7 +349,7 @@ const TASKS = [
   } },
   { id: "t2", n: ["Alt Ağlar", "Subnets"], d: ["Farklı alt ağlardaki iki cihazı bir router üzerinden konuşturun: IP ve ağ geçitlerini ayarlayın, sonra paket gönderin.", "Make two devices on different subnets talk through a router: set IPs and gateways, then send a packet."], c: () => {
     const p = devs.filter((d) => ["pc", "laptop", "server"].includes(d.type));
-    return p.some((a) => p.some((b) => a != b && netOf(a.ip, a.pl) != netOf(b.ip, a.pl) && rt(a, b, (r) => r.p.some((i) => dv(i).type == "router") && !ipCheck(a, b, r))));
+    return p.some((a) => p.some((b) => a != b && netOf(a.ip, a.pl) != netOf(b.ip, a.pl) && rt(a, b, (r) => r.p.some((i) => isR(dv(i))) && !ipCheck(a, b, r))));
   } },
   { id: "t3", n: ["DHCP", "DHCP"], d: ["Bir router’ı DHCP sunucusu yapın ve bir bilgisayarın IP’yi otomatik almasını sağlayın.", "Make a router a DHCP server and let a computer get its IP automatically."], c: () => devs.some((c) => c.dhcp && c.lease && dv(c.lease) && dv(c.lease).dhsrv) },
   { id: "t4", n: ["Wi-Fi Ağı", "Wi-Fi Network"], d: ["Bir access point’e en az %50 sinyalle 2 kablosuz cihaz bağlayın.", "Connect 2 wireless devices to one access point with at least 50% signal."], c: () => {
@@ -347,7 +357,7 @@ const TASKS = [
     links.filter((l) => l.cable == "wifi" && l.plugged && chk(l)[0] && sig(l) >= 0.5).forEach((l) => m[apOf(l).id] = (m[apOf(l).id] || 0) + 1);
     return Object.values(m).some((n) => n >= 2);
   } },
-  { id: "t5", n: ["Fiber Evi (FTTx)", "Fiber Home (FTTx)"], d: ["OLT’yi fiberle ONT’ye, ONT’yi router’a, router’a bir bilgisayar bağlayın; bilgisayardan OLT’ye yol olsun.", "Connect an OLT to an ONT with fiber, the ONT to a router and a computer to the router so the computer can reach the OLT."], c: () => devs.some((a) => a.type == "pc" && devs.some((o) => o.type == "olt" && rt(a, o, (r) => r.p.some((i) => dv(i).type == "ont") && r.p.some((i) => dv(i).type == "router")))) },
+  { id: "t5", n: ["Fiber Evi (FTTx)", "Fiber Home (FTTx)"], d: ["OLT’yi fiberle ONT’ye, ONT’yi router’a, router’a bir bilgisayar bağlayın; bilgisayardan OLT’ye yol olsun.", "Connect an OLT to an ONT with fiber, the ONT to a router and a computer to the router so the computer can reach the OLT."], c: () => devs.some((a) => a.type == "pc" && devs.some((o) => o.type == "olt" && rt(a, o, (r) => r.p.some((i) => dv(i).type == "ont") && r.p.some((i) => isR(dv(i)))))) },
   { id: "t6", n: ["Döngüyü Kır (STP)", "Break the Loop (STP)"], d: ["3 switch ile döngü kurun ve STP’nin bir bağlantıyı bloklamasını sağlayın.", "Build a loop with 3 switches and let STP block one link."], c: () => links.some((l) => l.stpBlk) },
   { id: "t7", n: ["DDoS Savunması", "DDoS Defense"], d: ["Botnet/DDoS saldırgan bir cihazı DDoS temizleme sunucusuyla bloklatın.", "Get a Botnet/DDoS attacker blocked by a DDoS scrubber."], c: () => devs.some((d) => d.atk == "ddos" && d.blk) },
   { id: "t8", n: ["Port Taramayı Durdur", "Stop the Port Scan"], d: ["Port tarayan bir cihazı firewall ile bloklatın.", "Get a port-scanning device blocked by a firewall."], c: () => devs.some((d) => d.atk == "scan" && d.blk) },
